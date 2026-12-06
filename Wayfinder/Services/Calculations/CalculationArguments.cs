@@ -22,6 +22,8 @@ internal sealed class CalculationArguments(string function, int count, Func<int,
 
     public string Text(int index) => CalculationValues.ToStr(evaluate(index), context);
 
+    public DateOnly Date(int index) => CalculationValues.ToDate(evaluate(index), context);
+
     public int Whole(int index) => CalculationValues.ToInteger(evaluate(index), context);
 
     public void RequireAtLeast(int minimum)

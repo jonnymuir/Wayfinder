@@ -25,12 +25,13 @@
  * both runtimes — wrap outputs that matter in round().
  */
 
-import { CalculationError, Dec, toBool, toDec, toInteger } from './wayfinder-calculation-values.js';
+import { isGroup, toScope } from './wayfinder-calculation-scope.js';
+import { CalcDate, CalculationError, Dec, toBool, toDec, toInteger } from './wayfinder-calculation-values.js';
 import { CalculationArguments, functions } from './wayfinder-calculation-functions.js';
 import { applyOperator } from './wayfinder-calculation-operators.js';
 import { lookupTable } from './wayfinder-calculation-tables.js';
 
-export { CalculationError, Dec };
+export { CalcDate, CalculationError, Dec, toScope };
 
 /** Every function an expression can call, for editors that highlight or complete them. */
 export const functionNames = Object.freeze(['lookup', ...functions.keys()]);
@@ -335,28 +336,6 @@ function expectClose(state, message) {
 // ─── Evaluator ─────────────────────────────────────────────────────────────────
 
 const MAX_SERIES_ROWS = 1000;
-
-/** Converts host-supplied scope values (plain JSON) into evaluator values. */
-export function toScope(inputs) {
-  const scope = {};
-  for (const [key, value] of Object.entries(inputs)) {
-    scope[key] = toScopeValue(value);
-  }
-
-  return scope;
-}
-
-/** A group of named values (an object in scope), as opposed to a single value such as a number. */
-const isGroup = (value) => value !== null && typeof value === 'object' && !(value instanceof Dec);
-
-function toScopeValue(value) {
-  if (typeof value === 'number') return Dec.fromNumber(value);
-  if (isGroup(value)) {
-    return toScope(value);
-  }
-
-  return value;
-}
 
 export function evaluateCalculations(set, inputs) {
   const scope = { ...inputs };

@@ -576,7 +576,7 @@ function calculationDiagnosticToIssue(diagnostic: CalculationDiagnostic, index: 
         id: `calculation-field-invalid-value-kind-${diagnostic.field}`,
         code: 'calculation-invalid-value-kind',
         location: { kind: 'calculation', field: diagnostic.field },
-        message: `Calculation field “${diagnostic.field}” declares valueKind “${diagnostic.valueKind}” — expected "number", "string" or "boolean", or omit it.`,
+        message: `Calculation field “${diagnostic.field}” declares valueKind “${diagnostic.valueKind}” — expected "number", "string", "boolean" or "date", or omit it.`,
       };
     case 'field-default-without-value-kind':
       return {

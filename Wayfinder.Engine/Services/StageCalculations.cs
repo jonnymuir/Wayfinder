@@ -56,7 +56,7 @@ internal sealed partial class StageCalculations(
             foreach (var (name, value) in result.Fields)
             {
                 var format = definition.Calculations.Fields.TryGetValue(name, out var field) ? field.Format : null;
-                display[name] = FormatCalculatedValue(value, format);
+                display[name] = CalculatedValueOutput.Display(value, format);
             }
 
             // Last computed result is kept on the instance so a composed caller (e.g. the
@@ -72,18 +72,6 @@ internal sealed partial class StageCalculations(
             return null;
         }
     }
-
-    public static string? FormatCalculatedValue(object? value, string? format) => value switch
-    {
-        null => null,
-        decimal d when string.Equals(format, "gbp", StringComparison.OrdinalIgnoreCase) =>
-            string.Create(
-                System.Globalization.CultureInfo.GetCultureInfo("en-GB"),
-                $"£{Math.Round(d, 0, MidpointRounding.AwayFromZero):N0}"),
-        decimal d => d.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        bool b => b ? "true" : "false",
-        _ => value.ToString()
-    };
 
     public static JsonObject BuildLiveModel(ServiceBlueprint definition, CalculationRenderContext calc)
     {
@@ -104,7 +92,7 @@ internal sealed partial class StageCalculations(
             if (string.Equals(field.Source, "service", StringComparison.OrdinalIgnoreCase)
                 && calc.Scope.TryGetValue(name, out var value))
             {
-                serviceValues[name] = ScopeValueToJson(value);
+                serviceValues[name] = CalculatedValueOutput.ToJson(value);
             }
         }
 
@@ -116,33 +104,6 @@ internal sealed partial class StageCalculations(
             ["service"] = serviceValues
         };
     }
-
-    public static JsonNode? ScopeValueToJson(object? value) => value switch
-    {
-        null => null,
-        decimal d => JsonValue.Create(d),
-        bool b => JsonValue.Create(b),
-        // Any other plain CLR numeric type a host's own serviceInputsResolver might reasonably
-        // return (e.g. a plain `int Age` on its own member-record type, not pre-cast to
-        // decimal) — found live: without these, an int fell through to the string.ToString()
-        // case below and silently produced a JSON *string* ("47") instead of a JSON number
-        // (47) in the embedded [data-wayfinder-live-model] payload. The client's own
-        // toScope/calculation engine (UmbracoPrism.Client) only type-converts genuine JSON
-        // numbers into evaluator Dec values, so every expression referencing the field (e.g.
-        // "max(55, member.age + 1)") threw "Expected a number but got '47'" — which silently
-        // aborted the client-side live-form's entire re-evaluation, leaving whatever the
-        // server happened to render (a chart's bars/legend included) stuck uncorrected.
-        int i => JsonValue.Create((decimal)i),
-        long l => JsonValue.Create((decimal)l),
-        short s => JsonValue.Create((decimal)s),
-        byte by => JsonValue.Create((decimal)by),
-        double db => JsonValue.Create((decimal)db),
-        float f => JsonValue.Create((decimal)f),
-        string text => JsonValue.Create(text),
-        IReadOnlyDictionary<string, object?> map => new JsonObject(
-            map.Select(pair => new KeyValuePair<string, JsonNode?>(pair.Key, ScopeValueToJson(pair.Value)))),
-        _ => JsonValue.Create(value.ToString())
-    };
 
     /// <summary>
     /// Shared by <see cref="Components.Component.ShowWhen"/> (component visibility) and

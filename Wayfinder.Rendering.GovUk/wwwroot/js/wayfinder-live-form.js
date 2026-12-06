@@ -21,7 +21,7 @@
 // Umbraco.Prism's own `fields[key]` form-naming convention) — adapted to this package's
 // `field:{key}` convention (GovUk.FieldName) and its own no-build-step plain-JS convention
 // (wayfinder-slider.js, wayfinder-live-recalculate.js, wayfinder-calculations.js).
-import { Dec, evaluateCalculations, evaluateExpression, toScope } from './wayfinder-calculations.js';
+import { CalcDate, Dec, evaluateCalculations, evaluateExpression, toScope } from './wayfinder-calculations.js';
 
 const gbp = new Intl.NumberFormat('en-GB', {
   style: 'currency',
@@ -29,7 +29,14 @@ const gbp = new Intl.NumberFormat('en-GB', {
   maximumFractionDigits: 0,
 });
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
 function formatValue(value, format) {
+  // GOV.UK style ("5 December 2024"), as StageCalculations.FormatCalculatedValue gives it server-side.
+  if (value instanceof CalcDate) {
+    return `${value.day} ${MONTHS[value.month - 1]} ${value.year}`;
+  }
+
   if (value instanceof Dec) {
     return format?.toLowerCase() === 'gbp' ? gbp.format(value.toNumber()) : value.toString();
   }

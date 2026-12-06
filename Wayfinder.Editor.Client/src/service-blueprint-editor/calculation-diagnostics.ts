@@ -51,7 +51,16 @@ export type CalculationDiagnostic =
   | { kind: 'field-default-without-value-kind'; field: string }
   | { kind: 'field-default-unparseable'; field: string; valueKind: string };
 
-const SCALAR_VALUE_KINDS = new Set(['number', 'string', 'boolean']);
+const SCALAR_VALUE_KINDS = new Set(['number', 'string', 'boolean', 'date']);
+
+/** A real calendar date written yyyy-MM-dd, as ServiceValueKinds accepts a "date" default in C#. */
+function isIsoDate(text: string): boolean {
+  const match = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(text.trim());
+  if (!match) return false;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return year >= 1 && date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
 
 export function computeCalculationDiagnostics(input: CalculationDiagnosticsInput): CalculationDiagnostic[] {
   const diagnostics: CalculationDiagnostic[] = [];
@@ -119,6 +128,8 @@ export function computeCalculationDiagnostics(input: CalculationDiagnosticsInput
         diagnostics.push({ kind: 'field-default-unparseable', field: name, valueKind: 'number' });
       } else if (hasDefault && normalisedKind === 'boolean' && !['true', 'false'].includes(field.default!.trim().toLowerCase())) {
         diagnostics.push({ kind: 'field-default-unparseable', field: name, valueKind: 'boolean' });
+      } else if (hasDefault && normalisedKind === 'date' && !isIsoDate(field.default!)) {
+        diagnostics.push({ kind: 'field-default-unparseable', field: name, valueKind: 'date' });
       }
     }
 

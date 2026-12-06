@@ -3,8 +3,9 @@
  * CalculationFunctionRegistry.cs. lookup() is not here: its first argument names a table rather
  * than giving a value, so the evaluator handles it.
  */
+import { dateFunctions } from './wayfinder-calculation-date-functions.js';
 import { textFunctions } from './wayfinder-calculation-text-functions.js';
-import { CalculationError, Dec, toBool, toDec, toInteger, toStr } from './wayfinder-calculation-values.js';
+import { CalculationError, Dec, toBool, toDate, toDec, toInteger, toStr } from './wayfinder-calculation-values.js';
 
 /**
  * The arguments of one call. Each is evaluated only when the function asks for it, in the order it
@@ -32,6 +33,10 @@ export class CalculationArguments {
 
   text(i) {
     return toStr(this.evaluate(i), this.context);
+  }
+
+  date(i) {
+    return toDate(this.evaluate(i), this.context);
   }
 
   whole(i) {
@@ -123,4 +128,8 @@ const coreFunctions = {
 };
 
 /** Every function by name: the single dispatch path, as CalculationFunctionRegistry is in C#. */
-export const functions = new Map([...Object.entries(coreFunctions), ...Object.entries(textFunctions)]);
+export const functions = new Map([
+  ...Object.entries(coreFunctions),
+  ...Object.entries(textFunctions),
+  ...Object.entries(dateFunctions),
+]);

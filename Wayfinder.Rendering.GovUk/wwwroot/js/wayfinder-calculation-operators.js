@@ -2,17 +2,23 @@
  * The binary operators, other than the short-circuiting and/or, mirroring
  * CalculationEvaluator.ApplyOperator in C#. Both sides are already evaluated, left first.
  */
-import { CalculationError, Dec, toDec } from './wayfinder-calculation-values.js';
+import { CalcDate, CalculationError, Dec, describe, toDec } from './wayfinder-calculation-values.js';
+
+const either = (left, right, Kind) => left instanceof Kind || right instanceof Kind;
+const both = (left, right, Kind) => left instanceof Kind && right instanceof Kind;
 
 export function valuesEqual(left, right) {
-  if (left instanceof Dec || right instanceof Dec) {
-    return left instanceof Dec && right instanceof Dec && left.eq(right);
-  }
-
+  if (either(left, right, Dec)) return both(left, right, Dec) && left.eq(right);
+  if (either(left, right, CalcDate)) return both(left, right, CalcDate) && left.cmp(right) === 0;
   return left === right;
 }
 
-const compare = (left, right, context) => toDec(left, context).cmp(toDec(right, context));
+/** Orders two numbers, or two dates. A date never compares with anything but a date. */
+function compare(left, right, context) {
+  if (!either(left, right, CalcDate)) return toDec(left, context).cmp(toDec(right, context));
+  if (both(left, right, CalcDate)) return left.cmp(right);
+  throw new CalculationError(`Expected two dates to compare but got ${describe(left)} and ${describe(right)} in ${context}.`);
+}
 
 function divide(left, right, context) {
   const divisor = toDec(right, context);

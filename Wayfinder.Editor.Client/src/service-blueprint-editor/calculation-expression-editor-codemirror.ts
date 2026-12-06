@@ -110,6 +110,41 @@ const FUNCTION_COMPLETIONS: Completion[] = [
   snippetCompletion('coalesce(${a}, ${b})', { label: 'coalesce', type: 'function', detail: 'first argument that is not blank' }),
   snippetCompletion('number(${text})', { label: 'number', type: 'function', detail: 'read text as a number, strictly' }),
   snippetCompletion('text(${number}, ${places})', { label: 'text', type: 'function', detail: 'number as text with fixed decimal places' }),
+  snippetCompletion('date(${year}, ${month}, ${day})', {
+    label: 'date',
+    type: 'function',
+    detail: 'a date; an impossible one is an error',
+  }),
+  snippetCompletion('parseDate(${text}, ${format})', {
+    label: 'parseDate',
+    type: 'function',
+    detail: 'read text as a date in one exact format, e.g. dd/MM/yyyy',
+  }),
+  snippetCompletion('year(${date})', { label: 'year', type: 'function', detail: 'the year of a date' }),
+  snippetCompletion('month(${date})', { label: 'month', type: 'function', detail: 'the month of a date, 1 to 12' }),
+  snippetCompletion('day(${date})', { label: 'day', type: 'function', detail: 'the day of the month' }),
+  snippetCompletion('addDays(${date}, ${days})', { label: 'addDays', type: 'function', detail: 'a date some days later (or earlier)' }),
+  snippetCompletion('addMonths(${date}, ${months})', {
+    label: 'addMonths',
+    type: 'function',
+    detail: 'a date some months later; month ends clamp',
+  }),
+  snippetCompletion('addYears(${date}, ${years})', {
+    label: 'addYears',
+    type: 'function',
+    detail: 'a date some years later; 29 Feb becomes 28 Feb',
+  }),
+  snippetCompletion('daysBetween(${from}, ${to})', { label: 'daysBetween', type: 'function', detail: 'days from one date to another' }),
+  snippetCompletion('wholeMonthsBetween(${from}, ${to})', {
+    label: 'wholeMonthsBetween',
+    type: 'function',
+    detail: 'complete months between two dates',
+  }),
+  snippetCompletion('wholeYearsBetween(${from}, ${to})', {
+    label: 'wholeYearsBetween',
+    type: 'function',
+    detail: 'complete years between two dates, e.g. an age',
+  }),
 ];
 
 const LANGUAGE_COMPLETIONS: Completion[] = [...KEYWORD_COMPLETIONS, ...FUNCTION_COMPLETIONS];

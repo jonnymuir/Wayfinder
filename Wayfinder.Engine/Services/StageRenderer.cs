@@ -253,7 +253,7 @@ internal sealed partial class StageRenderer(IServiceContentSanitizer sanitizer, 
                 var row = new JsonObject();
                 foreach (var (column, value) in seriesRow)
                 {
-                    row[column] = StageCalculations.ScopeValueToJson(value);
+                    row[column] = CalculatedValueOutput.ToJson(value);
                 }
 
                 rows.Add(row);
@@ -502,7 +502,7 @@ internal sealed partial class StageRenderer(IServiceContentSanitizer sanitizer, 
         }
 
         return TryReadScopePath(calc.Scope, input.DefaultFrom, out var scoped)
-            ? StageCalculations.FormatCalculatedValue(scoped, format: null)
+            ? CalculatedValueOutput.Display(scoped, format: null)
             : null;
     }
 

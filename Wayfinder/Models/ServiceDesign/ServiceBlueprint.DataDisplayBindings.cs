@@ -3,6 +3,7 @@ using Wayfinder.Extensions;
 using Wayfinder.Models.ServiceDesign.Components;
 using SupportSystems = Wayfinder.Models.ServiceDesign.SupportSystems;
 using BulkData = Wayfinder.Models.ServiceDesign.BulkData;
+using ServiceValueKinds = Wayfinder.Models.ServiceDesign.Calculations.ServiceValueKinds;
 
 namespace Wayfinder.Models.ServiceDesign;
 
@@ -223,7 +224,6 @@ public partial record ServiceBlueprint
                 var hasValueKind = !string.IsNullOrWhiteSpace(field.ValueKind);
                 var hasDefault = !string.IsNullOrWhiteSpace(field.Default);
                 var hasShape = field.Shape is { Count: > 0 };
-                var normalisedKind = field.ValueKind?.Trim().ToLowerInvariant();
 
                 if ((hasValueKind || hasDefault || hasShape) && !isService)
                 {
@@ -245,41 +245,9 @@ public partial record ServiceBlueprint
                             "scalar kind. Declare one or the other."));
                     }
 
-                    if (hasValueKind && normalisedKind is not ("number" or "string" or "boolean"))
-                    {
-                        diagnostics.Add(new ServiceBlueprintDiagnostic(
-                            "CALC_FIELD_INVALID_VALUE_KIND",
-                            $"calculations.fields.{name}",
-                            $"'{name}' declares valueKind '{field.ValueKind}'. Expected \"number\", " +
-                            "\"string\" or \"boolean\", or omit it for a value with no scalar kind " +
-                            "(declare \"shape\" instead for an object)."));
-                    }
-
-                    if (hasDefault && !hasValueKind)
-                    {
-                        diagnostics.Add(new ServiceBlueprintDiagnostic(
-                            "CALC_FIELD_DEFAULT_WITHOUT_VALUE_KIND",
-                            $"calculations.fields.{name}",
-                            $"'{name}' declares a default but no valueKind — validation can't parse the " +
-                            "default without knowing its kind. Add \"valueKind\": \"number\" | \"string\" | \"boolean\"."));
-                    }
-                    else if (hasDefault && normalisedKind == "number" &&
-                             !decimal.TryParse(field.Default!.Replace("£", "").Replace(",", "").Trim(),
-                                 NumberStyles.Number, CultureInfo.InvariantCulture, out _))
-                    {
-                        diagnostics.Add(new ServiceBlueprintDiagnostic(
-                            "CALC_FIELD_DEFAULT_UNPARSEABLE",
-                            $"calculations.fields.{name}",
-                            $"'{name}' declares valueKind \"number\" but its default '{field.Default}' is not a number."));
-                    }
-                    else if (hasDefault && normalisedKind == "boolean" &&
-                             !bool.TryParse(field.Default!.Trim(), out _))
-                    {
-                        diagnostics.Add(new ServiceBlueprintDiagnostic(
-                            "CALC_FIELD_DEFAULT_UNPARSEABLE",
-                            $"calculations.fields.{name}",
-                            $"'{name}' declares valueKind \"boolean\" but its default '{field.Default}' is not true/false."));
-                    }
+                    diagnostics.AddRange(ServiceValueKinds.Check(
+                        new(name, $"calculations.fields.{name}", field.ValueKind, field.Default),
+                        "or omit it for a value with no scalar kind (declare \"shape\" instead for an object)"));
 
                     if (hasShape)
                     {
@@ -309,9 +277,7 @@ public partial record ServiceBlueprint
         {
             var propertyPath = $"{path}.shape.{propertyName}";
             var hasValueKind = !string.IsNullOrWhiteSpace(property.ValueKind);
-            var hasDefault = !string.IsNullOrWhiteSpace(property.Default);
             var hasNestedShape = property.Shape is { Count: > 0 };
-            var normalisedKind = property.ValueKind?.Trim().ToLowerInvariant();
 
             if (hasValueKind && hasNestedShape)
             {
@@ -322,40 +288,9 @@ public partial record ServiceBlueprint
                     "property has no single scalar kind. Declare one or the other."));
             }
 
-            if (hasValueKind && normalisedKind is not ("number" or "string" or "boolean"))
-            {
-                diagnostics.Add(new ServiceBlueprintDiagnostic(
-                    "CALC_FIELD_INVALID_VALUE_KIND",
-                    propertyPath,
-                    $"'{propertyPath}' declares valueKind '{property.ValueKind}'. Expected \"number\", " +
-                    "\"string\" or \"boolean\", or omit it for a nested object (declare \"shape\" instead)."));
-            }
-
-            if (hasDefault && !hasValueKind)
-            {
-                diagnostics.Add(new ServiceBlueprintDiagnostic(
-                    "CALC_FIELD_DEFAULT_WITHOUT_VALUE_KIND",
-                    propertyPath,
-                    $"'{propertyPath}' declares a default but no valueKind — validation can't parse the " +
-                    "default without knowing its kind. Add \"valueKind\": \"number\" | \"string\" | \"boolean\"."));
-            }
-            else if (hasDefault && normalisedKind == "number" &&
-                     !decimal.TryParse(property.Default!.Replace("£", "").Replace(",", "").Trim(),
-                         NumberStyles.Number, CultureInfo.InvariantCulture, out _))
-            {
-                diagnostics.Add(new ServiceBlueprintDiagnostic(
-                    "CALC_FIELD_DEFAULT_UNPARSEABLE",
-                    propertyPath,
-                    $"'{propertyPath}' declares valueKind \"number\" but its default '{property.Default}' is not a number."));
-            }
-            else if (hasDefault && normalisedKind == "boolean" &&
-                     !bool.TryParse(property.Default!.Trim(), out _))
-            {
-                diagnostics.Add(new ServiceBlueprintDiagnostic(
-                    "CALC_FIELD_DEFAULT_UNPARSEABLE",
-                    propertyPath,
-                    $"'{propertyPath}' declares valueKind \"boolean\" but its default '{property.Default}' is not true/false."));
-            }
+            diagnostics.AddRange(ServiceValueKinds.Check(
+                new(propertyPath, propertyPath, property.ValueKind, property.Default),
+                "or omit it for a nested object (declare \"shape\" instead)"));
 
             if (hasNestedShape)
             {
