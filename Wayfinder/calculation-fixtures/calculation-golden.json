@@ -24,6 +24,8 @@
     { "name": "or short-circuits before type error", "expr": "true or (1 / 0 > 0)", "expect": true },
 
     { "name": "if selects by condition", "expr": "if(2 > 1, 'yes', 'no')", "expect": "yes" },
+    { "name": "if evaluates only the branch it takes (true)", "expr": "if(true, 1, 1 / 0)", "expect": "1" },
+    { "name": "if evaluates only the branch it takes (false)", "expr": "if(false, 1 / 0, 2)", "expect": "2" },
     { "name": "string inputs never coerce to numbers", "inputs": { "quoteMode": true, "qPension": "18500", "accrued": "16400" }, "expr": "if(quoteMode, qPension, accrued) * 1", "expectError": true, "note": "hosts must supply typed values" },
     { "name": "min of three", "expr": "min(5, 2, 8)", "expect": "2" },
     { "name": "max of two", "expr": "max(5, 2)", "expect": "5" },
