@@ -9,6 +9,14 @@ version.
 Releases up to and including v0.19.0 are listed on
 [GitHub Releases](https://github.com/jonnymuir/Wayfinder/releases).
 
+## [0.29.4] - 2026-12-06
+
+### Fixed
+
+- Two updates to the same request at nearly the same time, such as two bulk-data corrections, could
+  roll the request back to the older one, losing the newer update and refusing the person's next
+  action as out of date. Rendering a request no longer overwrites a newer copy of it.
+
 ## [0.29.3] - 2026-12-06
 
 Also releases `Wayfinder.Engine.Worklist` 0.6.1.
