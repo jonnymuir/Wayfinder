@@ -167,6 +167,10 @@ jobs:
       - name: Bulk-data review escaping (real browser)
         run: node Wayfinder.Rendering.GovUk/test/wayfinder-bulk-data-review.xss.mjs
 
+      # Corrections saving at the same time must not roll the page's state version back.
+      - name: Bulk-data review state version (real browser)
+        run: node Wayfinder.Rendering.GovUk/test/wayfinder-bulk-data-review.state-version.mjs
+
       - name: Location picker point rules
         run: node Wayfinder.Rendering.GovUk/test/wayfinder-location-point.behaviour.mjs
 
