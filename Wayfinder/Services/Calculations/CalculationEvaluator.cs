@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Wayfinder.Models.ServiceDesign.Calculations;
+using static Wayfinder.Services.Calculations.CalculationValues;
 
 namespace Wayfinder.Services.Calculations;
 
@@ -261,8 +261,14 @@ public sealed class CalculationEvaluator
 
         var left = EvaluateNode(binary.Left, scope, calculations, context);
         var right = EvaluateNode(binary.Right, scope, calculations, context);
+        return ApplyOperator(binary.Op, left, right, context);
+    }
 
-        switch (binary.Op)
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1859:Use concrete types when possible",
+        Justification = "Comparisons yield bool and arithmetic yields decimal, so object is the honest common type.")]
+    private static object? ApplyOperator(string op, object? left, object? right, string context)
+    {
+        switch (op)
         {
             case "=":
                 return ValuesEqual(left, right);
@@ -293,7 +299,7 @@ public sealed class CalculationEvaluator
                 return ToDecimal(left, context) / divisor;
             }
             default:
-                throw new CalculationException($"Unknown operator '{binary.Op}' in {context}.");
+                throw new CalculationException($"Unknown operator '{op}' in {context}.");
         }
     }
 
@@ -303,100 +309,21 @@ public sealed class CalculationEvaluator
         ServiceBlueprintCalculationSet calculations,
         string context)
     {
-        object? Arg(int i) => EvaluateNode(call.Args[i], scope, calculations, context);
-        decimal Num(int i) => ToDecimal(Arg(i), context);
-
-        void RequireArgs(int count)
+        var args = new CalculationArguments(call.Name, call.Args.Count, i => EvaluateNode(call.Args[i], scope, calculations, context), context);
+        if (call.Name == "lookup")
         {
-            if (call.Args.Count != count)
+            args.RequireCount(2);
+            if (call.Args[0] is not CalcNode.Identifier tableRef)
             {
-                throw new CalculationException(
-                    $"{call.Name}() expects {count} argument(s), got {call.Args.Count}, in {context}.");
+                throw new CalculationException($"lookup() requires a table name as its first argument in {context}.");
             }
+
+            return Lookup(tableRef.Path, args.Number(1), calculations, context);
         }
 
-        switch (call.Name)
-        {
-            case "if":
-                RequireArgs(3);
-                return ToBool(Arg(0), context) ? Arg(1) : Arg(2);
-
-            case "min":
-            case "max":
-            {
-                if (call.Args.Count < 2)
-                {
-                    throw new CalculationException($"{call.Name}() expects at least 2 arguments in {context}.");
-                }
-
-                var result = Num(0);
-                for (var i = 1; i < call.Args.Count; i++)
-                {
-                    var next = Num(i);
-                    result = call.Name == "min" ? Math.Min(result, next) : Math.Max(result, next);
-                }
-
-                return result;
-            }
-
-            case "clamp":
-                RequireArgs(3);
-                return Math.Min(Math.Max(Num(0), Num(1)), Num(2));
-
-            case "abs":
-                RequireArgs(1);
-                return Math.Abs(Num(0));
-
-            case "floor":
-                RequireArgs(1);
-                return Math.Floor(Num(0));
-
-            case "round":
-            {
-                if (call.Args.Count is not (1 or 2))
-                {
-                    throw new CalculationException($"round() expects 1 or 2 arguments in {context}.");
-                }
-
-                var places = call.Args.Count == 2 ? (int)Num(1) : 0;
-                return Math.Round(Num(0), places, MidpointRounding.AwayFromZero);
-            }
-
-            case "pow":
-                RequireArgs(2);
-                return (decimal)Math.Pow((double)Num(0), (double)Num(1));
-
-            case "lookup":
-                RequireArgs(2);
-                if (call.Args[0] is not CalcNode.Identifier tableRef)
-                {
-                    throw new CalculationException($"lookup() requires a table name as its first argument in {context}.");
-                }
-
-                return Lookup(tableRef.Path, Num(1), calculations, context);
-
-            case "matches":
-            {
-                RequireArgs(2);
-                var text = ToStr(Arg(0), context);
-                var pattern = ToStr(Arg(1), context);
-                try
-                {
-                    return Regex.IsMatch(text, pattern, RegexOptions.None, RegexPolicy.Timeout);
-                }
-                catch (RegexParseException ex)
-                {
-                    throw new CalculationException($"matches() has an invalid pattern '{pattern}' in {context}: {ex.Message}");
-                }
-                catch (RegexMatchTimeoutException)
-                {
-                    throw new CalculationException($"matches() pattern '{pattern}' took too long to evaluate in {context}.");
-                }
-            }
-
-            default:
-                throw new CalculationException($"Unknown function '{call.Name}' in {context}.");
-        }
+        return CalculationFunctionRegistry.Core.TryGet(call.Name, out var function)
+            ? function(args)
+            : throw new CalculationException($"Unknown function '{call.Name}' in {context}.");
     }
 
     private static decimal Lookup(
@@ -480,8 +407,8 @@ public sealed class CalculationEvaluator
     /// (decimal/bool/string); one reloaded from a JSON-backed FieldValues store (e.g. a real DB —
     /// Wayfinder.Umbraco's own UmbracoServiceRequestStore) comes back as a boxed
     /// <see cref="JsonElement"/> instead, with no custom converter applied. Every downstream
-    /// consumer here (<see cref="ValuesEqual"/>, <see cref="ToDecimal"/>, <see cref="ToBool"/>,
-    /// <see cref="ToStr"/>) expects a plain CLR value, so this is the one place that needs to
+    /// consumer here (<see cref="ValuesEqual"/>, <see cref="CalculationValues.ToDecimal"/>,
+    /// <see cref="CalculationValues.ToBool"/>, <see cref="CalculationValues.ToStr"/>) expects a plain CLR value, so this is the one place that needs to
     /// unwrap it — every showWhen/calculation comparison against a service-sourced field silently
     /// evaluated false (or threw, for &lt;/&gt;/arithmetic) once that field's value had round-tripped
     /// through persistence, otherwise. Found live: "Accept and finish" never became available even
@@ -506,30 +433,6 @@ public sealed class CalculationEvaluator
 
         return Equals(left, right);
     }
-
-    private static decimal ToDecimal(object? value, string context) => value switch
-    {
-        decimal d => d,
-        int i => i,
-        long l => l,
-        double dbl => (decimal)dbl,
-        _ => throw new CalculationException(
-            $"Expected a number but got {(value is null ? "nothing" : $"'{value}'")} in {context}.")
-    };
-
-    private static bool ToBool(object? value, string context) => value switch
-    {
-        bool b => b,
-        _ => throw new CalculationException(
-            $"Expected true/false but got {(value is null ? "nothing" : $"'{value}'")} in {context}.")
-    };
-
-    private static string ToStr(object? value, string context) => value switch
-    {
-        string s => s,
-        _ => throw new CalculationException(
-            $"Expected a string but got {(value is null ? "nothing" : $"'{value}'")} in {context}.")
-    };
 
     private static int ToInteger(object? value, string context)
     {
