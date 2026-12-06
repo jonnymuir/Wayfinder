@@ -9,6 +9,14 @@ version.
 Releases up to and including v0.19.0 are listed on
 [GitHub Releases](https://github.com/jonnymuir/Wayfinder/releases).
 
+## [0.29.1] - 2026-12-06
+
+### Fixed
+
+- A `support-system-call` input can be bound to a field an action writes, such as another support
+  system's output or the id of a bulk dataset a person corrected, not only to a field a form
+  captures. Validation used to reject these with `SUPPORT_SYSTEM_ACTION_INPUT_UNKNOWN_FIELD`.
+
 ## [0.29.0] - 2026-12-06
 
 Also releases `Wayfinder.Rendering.GovUk` 0.14.0 (the browser runtime gains the same functions) and
