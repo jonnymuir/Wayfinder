@@ -31,7 +31,8 @@ pushes.
 
 | Project | Ships as | Purpose |
 |---|---|---|
-| `Wayfinder` | `Wayfinder` | Domain model (`ServiceBlueprint`, envelopes), the calculation engine, the sanitizer interface. Zero framework dependency. |
+| `Wayfinder.Calculations` | `Wayfinder.Calculations` | The calculation language on its own (parser, evaluator, functions, code tables, function packs). Zero framework dependency. |
+| `Wayfinder` | `Wayfinder` | Domain model (`ServiceBlueprint`, envelopes), the sanitizer interface, and the service-blueprint glue to the calculation language (`CalculationScopeBuilder`, value kinds). Zero framework dependency. |
 | `Wayfinder.Engine` | `Wayfinder.Engine` | The authoritative in-process `IProcessManager`: queue routing, gateway evaluation, instance persistence, support-systems, bulk data. |
 | `Wayfinder.Engine.Api` | `Wayfinder.Engine.Api` | `MapServiceBlueprintAuthoringApi()`: REST authoring surface over `ServiceBlueprintAuthoringService`. |
 | `Wayfinder.Engine.Mcp` | `Wayfinder.Engine.Mcp` | `MapServiceBlueprintAuthoringMcp()`: the same authoring operations as MCP-over-HTTP. Uses `ModelContextProtocol.AspNetCore`. |
@@ -107,12 +108,12 @@ Small, single-purpose pieces are a rule, not a preference. `node scripts/check-p
 
 ## Releasing
 
-Four packages release **in lockstep**: `Wayfinder`, `Wayfinder.Engine`, `Wayfinder.Engine.Api`,
-`Wayfinder.Engine.Mcp`. `Wayfinder.Rendering.GovUk`, `Wayfinder.Editor`, `Wayfinder.Editor.Http`
+Five packages release **in lockstep**: `Wayfinder.Calculations`, `Wayfinder`, `Wayfinder.Engine`,
+`Wayfinder.Engine.Api`, `Wayfinder.Engine.Mcp`. `Wayfinder.Rendering.GovUk`, `Wayfinder.Editor`, `Wayfinder.Editor.Http`
 and `Wayfinder.Engine.Http`/`.Journey`/`.Worklist` version independently. Run `/release` (from the
 engineering-standards plugin):
 
-- **Version files:** `<Version>` in the four lockstep csproj files, bumped together. An
+- **Version files:** `<Version>` in the five lockstep csproj files, bumped together. An
   independent package's own csproj when it changed.
 - **Pre-release checks:** `dotnet test Wayfinder.slnx -c Release`, `node scripts/check-policies.mjs`,
   `node scripts/check-doc-links.mjs`.

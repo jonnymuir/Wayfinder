@@ -160,7 +160,8 @@ real host does differently.
 
 | Package | Purpose |
 |---|---|
-| `Wayfinder` | Core domain models (`ServiceBlueprint`, `ServiceRequestResponseEnvelope`, etc.), the declarative calculation engine, and the sanitizer interface. Zero framework dependency. |
+| `Wayfinder.Calculations` | The calculation language on its own: the parser, the evaluator, text and date functions, code tables and function packs. Zero framework dependency; also used outside service design, by Wayfinder Exchange. |
+| `Wayfinder` | Core domain models (`ServiceBlueprint`, `ServiceRequestResponseEnvelope`, etc.) and the sanitizer interface, with the calculation language from `Wayfinder.Calculations`. Zero framework dependency. |
 | `Wayfinder.Engine` | The service blueprint state-machine engine: queue routing, gateway evaluation, request persistence, support-systems, bulk data. |
 
 **Surfaces** — HTTP glue a host maps into its own pipeline
@@ -181,8 +182,8 @@ real host does differently.
 | `Wayfinder.Editor` | The compiled visual service-blueprint editor web component, ready to embed in a host's own admin UI. |
 | `Wayfinder.Editor.Http` | The editor's host-side REST glue (load/save a blueprint from the editor's own UI). |
 
-**Versions.** `Wayfinder`, `Wayfinder.Engine`, `Wayfinder.Engine.Api` and `Wayfinder.Engine.Mcp`
-release in lockstep and always share a version number. The other packages version
+**Versions.** `Wayfinder.Calculations`, `Wayfinder`, `Wayfinder.Engine`, `Wayfinder.Engine.Api` and
+`Wayfinder.Engine.Mcp` release in lockstep and always share a version number. The other packages version
 independently, so use the latest of each: every release tag publishes any package whose
 version has changed. All packages target .NET 10 and are published to nuget.org only.
 

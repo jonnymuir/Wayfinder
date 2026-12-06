@@ -11,7 +11,7 @@
     <Version>0.29.4</Version>
     <Authors>Jonny Muir</Authors>
     <Company>Wayfinder</Company>
-    <Description>Umbraco/Umbraco.Cms-independent GDS-style service blueprint domain models (ServiceBlueprint, ServiceRequestResponseEnvelope, etc.), the declarative calculation engine, and the sanitizer interface. Zero framework dependency.</Description>
+    <Description>Umbraco/Umbraco.Cms-independent GDS-style service blueprint domain models (ServiceBlueprint, ServiceRequestResponseEnvelope, etc.) and the sanitizer interface, with the calculation language from Wayfinder.Calculations. Zero framework dependency.</Description>
     <PackageTags>Blueprint;GDS;Wayfinder</PackageTags>
     <PackageProjectUrl>https://github.com/jonnymuir/Wayfinder</PackageProjectUrl>
     <RepositoryUrl>https://github.com/jonnymuir/Wayfinder</RepositoryUrl>
@@ -23,6 +23,10 @@
 
   <ItemGroup>
     <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Wayfinder.Calculations/Wayfinder.Calculations.csproj" />
   </ItemGroup>
 
   <ItemGroup>

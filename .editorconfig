@@ -99,7 +99,7 @@ dotnet_diagnostic.CA1506.severity = none
 dotnet_diagnostic.CA1502.severity = none
 dotnet_diagnostic.CA1506.severity = none
 
-[Wayfinder/Services/Calculations/CalculationExpression.cs]
+[Wayfinder.Calculations/Services/Calculations/CalculationExpression.cs]
 dotnet_diagnostic.CA1502.severity = none
 dotnet_diagnostic.CA1506.severity = none
 

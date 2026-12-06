@@ -267,7 +267,7 @@ host-specific:
 implementations checked against the same conformance suite
 (`Wayfinder/calculation-fixtures/calculation-golden.json`):
 
-- **C#** (`Wayfinder/Services/Calculations`), authoritative; the engine only ever persists or
+- **C#** (`Wayfinder.Calculations/Services/Calculations`), authoritative; the engine only ever persists or
   branches on what this computes.
 - **JavaScript** (`Wayfinder.Rendering.GovUk/wwwroot/js/wayfinder-calculations.js`), for a host
   that wants the same expressions re-evaluated client-side, with no round-trip.

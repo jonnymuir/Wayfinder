@@ -1,6 +1,6 @@
 /**
  * The single place that computes "what's wrong with this calculations block" — every rule here
- * mirrors something Wayfinder/Services/Calculations/CalculationEvaluator.cs (or
+ * mirrors something Wayfinder.Calculations/Services/Calculations/CalculationEvaluator.cs (or
  * CalculationScopeBuilder.cs) genuinely rejects at Save time, so every diagnostic is safe to treat
  * as blocking wherever it's surfaced. Three consumers share this instead of each re-deriving their
  * own subset of the same rules: service-blueprint-lint.ts (Definition tab, raw hand-edited JSON),

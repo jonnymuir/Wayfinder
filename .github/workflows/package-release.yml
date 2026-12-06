@@ -27,11 +27,11 @@ jobs:
         run: |
           TAG_VERSION="${TAG#v}"
 
-          for PROJECT in Wayfinder Wayfinder.Engine Wayfinder.Engine.Api Wayfinder.Engine.Mcp; do
+          for PROJECT in Wayfinder.Calculations Wayfinder Wayfinder.Engine Wayfinder.Engine.Api Wayfinder.Engine.Mcp; do
             VERSION=$(grep -oE '<Version>[^<]+</Version>' "$PROJECT/$PROJECT.csproj" | head -1 | sed -E 's#</?Version>##g')
             echo "$PROJECT.csproj version: $VERSION"
             if [ "$TAG_VERSION" != "$VERSION" ]; then
-              echo "::error::Tag ${TAG} does not match $PROJECT.csproj <Version>${VERSION}</Version>. All four packages are released in lockstep — bump every csproj before tagging, since a mismatch would silently try to re-push an already-published version to NuGet."
+              echo "::error::Tag ${TAG} does not match $PROJECT.csproj <Version>${VERSION}</Version>. All five packages are released in lockstep — bump every csproj before tagging, since a mismatch would silently try to re-push an already-published version to NuGet."
               exit 1
             fi
           done

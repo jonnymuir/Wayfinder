@@ -2,7 +2,7 @@
  * JavaScript evaluator for the Wayfinder service blueprint calculation language
  * (see docs/guides/calculation-language.md).
  *
- * This mirrors the C# implementation (Wayfinder/Services/Calculations) — same
+ * This mirrors the C# implementation (Wayfinder.Calculations/Services/Calculations) — same
  * grammar, same functions, same semantics. The shared conformance suite in
  * Wayfinder/calculation-fixtures/calculation-golden.json is executed against
  * both runtimes (see wayfinder-calculations.conformance.mjs); change either
