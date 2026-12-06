@@ -27,6 +27,8 @@
 
 import { CalculationError, Dec, toBool, toDec, toInteger } from './wayfinder-calculation-values.js';
 import { CalculationArguments, functions } from './wayfinder-calculation-functions.js';
+import { applyOperator } from './wayfinder-calculation-operators.js';
+import { lookupTable } from './wayfinder-calculation-tables.js';
 
 export { CalculationError, Dec };
 
@@ -64,6 +66,10 @@ const MAX_EXPRESSION_LENGTH = 10000;
 const MAX_TOKENS = 1000;
 const MAX_NESTING_DEPTH = 64;
 
+const isOp = (token, value) => token?.kind === 'op' && token.value === value;
+const isPrefixOperator = (token) => isOp(token, '-') || (token.kind === 'identifier' && token.value === 'not');
+const depthChange = (token) => (isOp(token, '(') ? 1 : isOp(token, ')') ? -1 : 0);
+
 function enforceShapeLimits(tokens) {
   if (tokens.length > MAX_TOKENS) {
     throw new CalculationError(`Expression is too long (${tokens.length} tokens); the limit is ${MAX_TOKENS}.`);
@@ -72,17 +78,9 @@ function enforceShapeLimits(tokens) {
   let depth = 0;
   let prefixRun = 0;
   for (const token of tokens) {
-    if (token.kind === 'op' && token.value === '(') {
-      depth++;
-    } else if (token.kind === 'op' && token.value === ')') {
-      depth--;
-    }
-
-    prefixRun = (token.kind === 'op' && token.value === '-') || (token.kind === 'identifier' && token.value === 'not')
-      ? prefixRun + 1
-      : 0;
-
-    if (depth > MAX_NESTING_DEPTH || prefixRun > MAX_NESTING_DEPTH) {
+    depth += depthChange(token);
+    prefixRun = isPrefixOperator(token) ? prefixRun + 1 : 0;
+    if (Math.max(depth, prefixRun) > MAX_NESTING_DEPTH) {
       throw new CalculationError(
         `Expression is nested too deeply; the limit is ${MAX_NESTING_DEPTH} levels (at position ${token.position}).`,
       );
@@ -125,60 +123,60 @@ export function tokenize(text) {
   const tokens = [];
   let i = 0;
   while (i < text.length) {
-    const c = text[i];
-    if (/\s/.test(c)) {
+    if (/\s/.test(text[i])) {
       i++;
       continue;
     }
 
-    if (/[0-9]/.test(c)) {
-      const start = i;
-      while (i < text.length && /[0-9.]/.test(text[i])) i++;
-      tokens.push({ kind: 'number', value: text.slice(start, i), position: start });
-      continue;
-    }
-
-    if (/[A-Za-z_]/.test(c)) {
-      const start = i;
-      while (i < text.length && /[A-Za-z0-9_.]/.test(text[i])) i++;
-      tokens.push({ kind: 'identifier', value: text.slice(start, i), position: start });
-      continue;
-    }
-
-    if (c === "'") {
-      const start = ++i;
-      while (i < text.length && text[i] !== "'") i++;
-      if (i >= text.length) {
-        throw new CalculationError(`Unterminated string starting at position ${start - 1}.`);
-      }
-
-      tokens.push({ kind: 'string', value: text.slice(start, i), position: start - 1 });
-      i++;
-      continue;
-    }
-
-    if (c === '<' && (text[i + 1] === '=' || text[i + 1] === '>')) {
-      tokens.push({ kind: 'op', value: text.slice(i, i + 2), position: i });
-      i += 2;
-      continue;
-    }
-
-    if (c === '>' && text[i + 1] === '=') {
-      tokens.push({ kind: 'op', value: '>=', position: i });
-      i += 2;
-      continue;
-    }
-
-    if ('+-*/()=<>,'.includes(c)) {
-      tokens.push({ kind: 'op', value: c, position: i });
-      i++;
-      continue;
-    }
-
-    throw new CalculationError(`Unexpected character '${c}' at position ${i}.`);
+    const { token, next } = scanToken(text, i);
+    tokens.push(token);
+    i = next;
   }
 
   return tokens;
+}
+
+const TWO_CHARACTER_OPERATORS = new Set(['<=', '<>', '>=']);
+
+function scanWhile(text, start, pattern) {
+  let i = start;
+  while (i < text.length && pattern.test(text[i])) i++;
+  return i;
+}
+
+function scanRun(text, start, kind, pattern) {
+  const next = scanWhile(text, start, pattern);
+  return { token: { kind, value: text.slice(start, next), position: start }, next };
+}
+
+function scanString(text, start) {
+  const end = text.indexOf("'", start + 1);
+  if (end < 0) {
+    throw new CalculationError(`Unterminated string starting at position ${start}.`);
+  }
+
+  return { token: { kind: 'string', value: text.slice(start + 1, end), position: start }, next: end + 1 };
+}
+
+function scanOperator(text, start) {
+  const pair = text.slice(start, start + 2);
+  if (TWO_CHARACTER_OPERATORS.has(pair)) {
+    return { token: { kind: 'op', value: pair, position: start }, next: start + 2 };
+  }
+
+  if ('+-*/()=<>,'.includes(text[start])) {
+    return { token: { kind: 'op', value: text[start], position: start }, next: start + 1 };
+  }
+
+  throw new CalculationError(`Unexpected character '${text[start]}' at position ${start}.`);
+}
+
+function scanToken(text, start) {
+  const c = text[start];
+  if (/[0-9]/.test(c)) return scanRun(text, start, 'number', /[0-9.]/);
+  if (/[A-Za-z_]/.test(c)) return scanRun(text, start, 'identifier', /[A-Za-z0-9_.]/);
+  if (c === "'") return scanString(text, start);
+  return scanOperator(text, start);
 }
 
 function peekIdentifier(state) {
@@ -266,66 +264,72 @@ function parsePrimary(state) {
     throw new CalculationError('Unexpected end of expression.');
   }
 
-  if (token.kind === 'number') {
-    state.index++;
-    return { kind: 'number', value: Dec.fromString(token.value) };
-  }
-
-  if (token.kind === 'string') {
-    state.index++;
-    return { kind: 'text', value: token.value };
-  }
-
-  if (token.kind === 'identifier') {
-    if (token.value === 'true' || token.value === 'false') {
+  switch (token.kind) {
+    case 'number':
       state.index++;
-      return { kind: 'bool', value: token.value === 'true' };
-    }
-
-    const next = state.tokens[state.index + 1];
-    if (next && next.kind === 'op' && next.value === '(') {
-      if (token.value.includes('.')) {
-        throw new CalculationError(`'${token.value}' is not a valid function name.`);
-      }
-
-      state.index += 2;
-      const args = [];
-      if (!peekOp(state, ')')) {
-        for (;;) {
-          args.push(parseOr(state));
-          if (peekOp(state, ',')) {
-            state.index++;
-            continue;
-          }
-
-          break;
-        }
-      }
-
-      if (!peekOp(state, ')')) {
-        throw new CalculationError(`Missing ')' for function '${token.value}'.`);
-      }
-
+      return { kind: 'number', value: Dec.fromString(token.value) };
+    case 'string':
       state.index++;
-      return { kind: 'call', name: token.value, args };
-    }
-
-    state.index++;
-    return { kind: 'identifier', path: token.value };
+      return { kind: 'text', value: token.value };
+    case 'identifier':
+      return parseIdentifier(state, token);
   }
 
-  if (token.kind === 'op' && token.value === '(') {
-    state.index++;
-    const inner = parseOr(state);
-    if (!peekOp(state, ')')) {
-      throw new CalculationError("Missing closing ')'.");
-    }
-
-    state.index++;
-    return inner;
+  if (isOp(token, '(')) {
+    return parseGroup(state);
   }
 
   throw new CalculationError(`Unexpected '${token.value}' at position ${token.position}.`);
+}
+
+function parseIdentifier(state, token) {
+  if (token.value === 'true' || token.value === 'false') {
+    state.index++;
+    return { kind: 'bool', value: token.value === 'true' };
+  }
+
+  if (isOp(state.tokens[state.index + 1], '(')) {
+    return parseCall(state, token);
+  }
+
+  state.index++;
+  return { kind: 'identifier', path: token.value };
+}
+
+function parseCall(state, token) {
+  if (token.value.includes('.')) {
+    throw new CalculationError(`'${token.value}' is not a valid function name.`);
+  }
+
+  state.index += 2;
+  const args = peekOp(state, ')') ? [] : parseArguments(state);
+  expectClose(state, `Missing ')' for function '${token.value}'.`);
+  return { kind: 'call', name: token.value, args };
+}
+
+function parseArguments(state) {
+  const args = [parseOr(state)];
+  while (peekOp(state, ',')) {
+    state.index++;
+    args.push(parseOr(state));
+  }
+
+  return args;
+}
+
+function parseGroup(state) {
+  state.index++;
+  const inner = parseOr(state);
+  expectClose(state, "Missing closing ')'.");
+  return inner;
+}
+
+function expectClose(state, message) {
+  if (!peekOp(state, ')')) {
+    throw new CalculationError(message);
+  }
+
+  state.index++;
 }
 
 // ─── Evaluator ─────────────────────────────────────────────────────────────────
@@ -342,9 +346,12 @@ export function toScope(inputs) {
   return scope;
 }
 
+/** A group of named values (an object in scope), as opposed to a single value such as a number. */
+const isGroup = (value) => value !== null && typeof value === 'object' && !(value instanceof Dec);
+
 function toScopeValue(value) {
   if (typeof value === 'number') return Dec.fromNumber(value);
-  if (value !== null && typeof value === 'object' && !(value instanceof Dec)) {
+  if (isGroup(value)) {
     return toScope(value);
   }
 
@@ -460,36 +467,7 @@ function evaluateBinary(node, scope, set, context) {
   const left = evaluateNode(node.left, scope, set, context);
   const right = evaluateNode(node.right, scope, set, context);
 
-  switch (node.op) {
-    case '=':
-      return valuesEqual(left, right);
-    case '<>':
-      return !valuesEqual(left, right);
-    case '<':
-      return toDec(left, context).cmp(toDec(right, context)) < 0;
-    case '<=':
-      return toDec(left, context).cmp(toDec(right, context)) <= 0;
-    case '>':
-      return toDec(left, context).cmp(toDec(right, context)) > 0;
-    case '>=':
-      return toDec(left, context).cmp(toDec(right, context)) >= 0;
-    case '+':
-      return toDec(left, context).add(toDec(right, context));
-    case '-':
-      return toDec(left, context).sub(toDec(right, context));
-    case '*':
-      return toDec(left, context).mul(toDec(right, context));
-    case '/': {
-      const divisor = toDec(right, context);
-      if (divisor.eq(Dec.zero)) {
-        throw new CalculationError(`Division by zero in ${context}.`);
-      }
-
-      return toDec(left, context).div(divisor);
-    }
-    default:
-      throw new CalculationError(`Unknown operator '${node.op}' in ${context}.`);
-  }
+  return applyOperator(node.op, left, right, context);
 }
 
 function evaluateCall(node, scope, set, context) {
@@ -500,7 +478,7 @@ function evaluateCall(node, scope, set, context) {
       throw new CalculationError(`lookup() requires a table name as its first argument in ${context}.`);
     }
 
-    return lookup(node.args[0].path, args.number(1), set, context);
+    return lookupTable(node.args[0].path, args.number(1), set, context);
   }
 
   const fn = functions.get(node.name);
@@ -511,44 +489,11 @@ function evaluateCall(node, scope, set, context) {
   return fn(args);
 }
 
-function lookup(tableName, key, set, context) {
-  const table = set.tables?.[tableName];
-  if (!table) {
-    throw new CalculationError(`Unknown table '${tableName}' in ${context}.`);
-  }
-
-  const points = Object.entries(table.values)
-    .map(([k, v]) => ({ key: Dec.fromString(k), value: Dec.fromNumber(v) }))
-    .sort((a, b) => a.key.cmp(b.key));
-
-  if (points.length === 0) {
-    throw new CalculationError(`Table '${tableName}' is empty, in ${context}.`);
-  }
-
-  if (key.cmp(points[0].key) <= 0) return points[0].value;
-  if (key.cmp(points[points.length - 1].key) >= 0) return points[points.length - 1].value;
-
-  for (let i = 1; i < points.length; i++) {
-    if (key.cmp(points[i].key) > 0) continue;
-
-    const low = points[i - 1];
-    const high = points[i];
-
-    if ((table.interpolate ?? '').toLowerCase() === 'step') {
-      return key.eq(high.key) ? high.value : low.value;
-    }
-
-    return low.value.add(high.value.sub(low.value).mul(key.sub(low.key)).div(high.key.sub(low.key)));
-  }
-
-  return points[points.length - 1].value;
-}
-
 function resolvePath(path, scope, context) {
   const segments = path.split('.');
   let current = scope;
   for (const segment of segments) {
-    if (current !== null && typeof current === 'object' && !(current instanceof Dec)) {
+    if (isGroup(current)) {
       const map = current;
       if (!(segment in map)) {
         throw new CalculationError(`Unknown name '${path}' in ${context}.`);
@@ -564,10 +509,3 @@ function resolvePath(path, scope, context) {
   return current;
 }
 
-function valuesEqual(left, right) {
-  if (left instanceof Dec || right instanceof Dec) {
-    return left instanceof Dec && right instanceof Dec && left.eq(right);
-  }
-
-  return left === right;
-}
