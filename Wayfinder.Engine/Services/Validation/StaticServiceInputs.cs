@@ -59,7 +59,7 @@ internal sealed record StaticServiceInputs(
                 $"Field '{name}' is service-sourced and validate has no value to stand in for it, so " +
                 "expressions that read it can't be checked here (they're reported as unverified below, " +
                 "not as errors). Declare \"valueKind\" (\"string\"/\"boolean\" gets a safe placeholder; " +
-                "\"number\" also needs a \"default\"), or, for an object the host hands back whole " +
+                "\"number\" or \"date\" also needs a \"default\"), or, for an object the host hands back whole " +
                 "(e.g. a member record), declare \"shape\" instead. Otherwise pass mockServiceInputs, " +
                 "or use simulate_service_blueprint.",
                 ServiceBlueprintDiagnosticSeverity.Warning);
@@ -76,7 +76,7 @@ internal sealed record StaticServiceInputs(
                 $"'{dottedPath}' is a property of a service-sourced field declared via \"shape\" with no " +
                 "\"valueKind\"/\"default\" of its own (and no further nested \"shape\"), so expressions that " +
                 "read it can't be checked here (they're reported as unverified below, not as errors). " +
-                "Declare its valueKind (\"string\"/\"boolean\" gets a safe placeholder; \"number\" also needs " +
+                "Declare its valueKind (\"string\"/\"boolean\" gets a safe placeholder; \"number\" or \"date\" also needs " +
                 "a \"default\"), a nested shape if it's itself an object, pass mockServiceInputs, or use " +
                 "simulate_service_blueprint.",
                 ServiceBlueprintDiagnosticSeverity.Warning);
@@ -99,7 +99,7 @@ internal sealed record StaticServiceInputs(
         out object? placeholder)
     {
         var kind = valueKind?.Trim().ToLowerInvariant();
-        if (!string.IsNullOrWhiteSpace(@default) && kind is "number" or "string" or "boolean")
+        if (!string.IsNullOrWhiteSpace(@default) && kind is "number" or "string" or "boolean" or "date")
         {
             placeholder = CalculationScopeBuilder.CoerceScalar(@default!, kind);
             return true;

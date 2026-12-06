@@ -43,6 +43,17 @@ internal sealed class CalculationFunctionRegistry
         ["coalesce"] = TextFunctions.Coalesce,
         ["number"] = TextFunctions.Number,
         ["text"] = TextFunctions.Text,
+        ["date"] = DateFunctions.Date,
+        ["parseDate"] = DateFunctions.ParseDate,
+        ["year"] = DateFunctions.Year,
+        ["month"] = DateFunctions.Month,
+        ["day"] = DateFunctions.Day,
+        ["addDays"] = DateFunctions.AddDays,
+        ["addMonths"] = DateFunctions.AddMonths,
+        ["addYears"] = DateFunctions.AddYears,
+        ["daysBetween"] = DateFunctions.DaysBetween,
+        ["wholeMonthsBetween"] = DateFunctions.WholeMonthsBetween,
+        ["wholeYearsBetween"] = DateFunctions.WholeYearsBetween,
     });
 
     public bool TryGet(string name, [MaybeNullWhen(false)] out Func<CalculationArguments, object?> function) =>

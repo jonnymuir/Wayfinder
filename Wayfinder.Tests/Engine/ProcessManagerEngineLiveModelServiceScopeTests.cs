@@ -14,7 +14,7 @@ namespace Wayfinder.Tests.Engine;
 /// (<c>IReadOnlyDictionary&lt;string, object?&gt;</c>) restricts it to <c>decimal</c>
 /// specifically. Found live: a host supplying a plain <c>int</c> nested inside a service field's
 /// object value (e.g. <c>member.age</c>) got it silently stringified into the
-/// <c>[data-wayfinder-live-model]</c> JSON embedded in the page — <c>ScopeValueToJson</c>'s own
+/// <c>[data-wayfinder-live-model]</c> JSON embedded in the page — <c>CalculatedValueOutput.ToJson</c>'s own
 /// switch only special-cased <c>decimal</c>, so an <c>int</c> fell through to the
 /// <c>value.ToString()</c> default, producing a JSON string ("47") instead of a JSON number
 /// (47). The client's own <c>toScope</c>/calculation engine (UmbracoPrism.Client) only

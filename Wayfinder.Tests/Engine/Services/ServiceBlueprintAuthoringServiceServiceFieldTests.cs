@@ -113,6 +113,28 @@ public class ServiceBlueprintAuthoringServiceServiceFieldTests
     }
 
     [Fact]
+    public void ServiceField_WithDateValueKindAndDefault_IsCheckedAsADate()
+    {
+        var outcome = Service.Validate(Blueprint(
+            new ServiceBlueprintCalculationField { Source = "service", ValueKind = "date", Default = "2024-04-05" },
+            acceptShowWhen: "flagCount < date(2030, 1, 1)"));
+
+        outcome.IsValid.Should().BeTrue();
+        outcome.Diagnostics.Should().NotContain(d => d.Code == "CALC_SERVICE_FIELD_UNVERIFIED");
+        outcome.Diagnostics.Should().NotContain(d => d.Code.StartsWith("ROUTE_SHOW_WHEN_"));
+    }
+
+    [Fact]
+    public void ServiceField_WithDateValueKindButNonIsoDefault_IsAnError()
+    {
+        var outcome = Service.Validate(Blueprint(
+            new ServiceBlueprintCalculationField { Source = "service", ValueKind = "date", Default = "05/04/2024" }));
+
+        outcome.Diagnostics.Should().Contain(d => d.Code == "CALC_FIELD_DEFAULT_UNPARSEABLE");
+        outcome.IsValid.Should().BeFalse();
+    }
+
+    [Fact]
     public void ServiceField_WithNoValueKind_WarnsButDoesNotBlockOrError()
     {
         var outcome = Service.Validate(Blueprint(

@@ -177,6 +177,30 @@ between runtimes or feed into a currency display, wrap it in `round()`.
 | `number` | `number(text)` | Reads digits with an optional `-` and decimal point, nothing else: `number('1,000')`, `number(' 5')` and `number('1e3')` are errors. |
 | `text` | `text(number, places)` | The number with exactly `places` decimal places (0 to 12), rounded away from zero: `text(1234.5, 2)` is `'1234.50'`. |
 
+### Date functions
+
+| Function | Signature | Behaviour |
+|---|---|---|
+| `date` | `date(year, month, day)` | A date. An impossible one, such as `date(2025, 2, 29)`, is an error. |
+| `parseDate` | `parseDate(text, format)` | Reads text in exactly one format built from `yyyy`, `MM` or `M`, `dd` or `d`, with `/`, `-`, `.` or a space between: `parseDate('05/04/2024', 'dd/MM/yyyy')`. `MM` and `dd` need two digits; `M` and `d` take one or two. Anything else, or an impossible date, is an error. |
+| `year` / `month` / `day` | `year(date)` | The parts of a date, as numbers. |
+| `addDays` | `addDays(date, days)` | A date some days later, or earlier for a negative number. |
+| `addMonths` / `addYears` | `addMonths(date, months)` | Month ends clamp: `addMonths(date(2024, 1, 31), 1)` is 29 February 2024, and `addYears(date(2024, 2, 29), 1)` is 28 February 2025. |
+| `daysBetween` | `daysBetween(from, to)` | Days from `from` to `to`, negative when `to` is earlier. |
+| `wholeMonthsBetween` / `wholeYearsBetween` | `wholeYearsBetween(from, to)` | Complete months or years, as a spreadsheet's `DATEDIF` counts them: a month or year is complete once the same day is reached. `wholeYearsBetween(dateOfBirth, asAt)` is an age, and someone born on 29 February is a year older on 1 March in a common year, as UK law treats ages. |
+
+A date is its own kind of value, never text or a number. `<`, `<=`, `>`, `>=`, `=` and
+`<>` work between two dates; comparing a date with a number, or adding to one with `+`,
+is an error (use `addDays`). Dates run from 0001-01-01 to 9999-12-31 in both runtimes.
+
+There is no `today()`: the same expression must give the same answer every day. The
+date a calculation is worked out on comes in as a value, usually a service field such
+as `asAt` that the host supplies (declare it with `valueKind: date` so validation can
+check what reads it). A form's date input arrives as text, so read it with
+`parseDate`. Where a date crosses JSON (MCP mock inputs, REST, the browser's live
+model, the golden fixtures) it is written `{ "$date": "2024-06-15" }`. On a page, a
+calculated date shows in GOV.UK style: "15 June 2024".
+
 Text functions behave the same in both runtimes and on every machine: no culture is used, and
 comparisons are ordinal. Positions count UTF-16 code units, which both runtimes share, so a
 position can fall between the two halves of an emoji. No function may produce text longer than
@@ -425,11 +449,12 @@ contributionsErrorCount:
   default: "0"
 ```
 
-- **`valueKind`** — `"number"`, `"string"` or `"boolean"`. With a kind declared,
+- **`valueKind`** — `"number"`, `"string"`, `"boolean"` or `"date"`. With a kind declared,
   validation gives a `"string"`/`"boolean"` field the same safe placeholder (`""` /
   `false`) an unfilled input of that kind already gets, and every expression that
-  reads it is checked normally. A `"number"` has no safe placeholder (`0` is a real
-  value), so it *also* needs `default`.
+  reads it is checked normally. A `"number"` or `"date"` has no safe placeholder (`0`
+  and any date are real values), so it *also* needs `default`; a date default is
+  written `yyyy-MM-dd`.
 - **`default`** — a string, parsed per `valueKind` (`"0"` is the number zero). A
   stand-in for validation only; it is **never** a runtime fallback. If the host's
   resolver fails to supply the value at render time that is still a
@@ -438,7 +463,7 @@ contributionsErrorCount:
 Omit both for a value with no scalar kind (an object handed back whole, like
 `member` above) and declare `shape` instead (see below) — a field with neither
 stays unverifiable, and the Warning is expected. Structural mistakes are errors: a
-`valueKind` outside the three values, a `default` with no `valueKind` to parse it,
+`valueKind` outside the four values, a `default` with no `valueKind` to parse it,
 a `default` that doesn't parse, or either property (or `shape`) on a non-`service`
 field.
 

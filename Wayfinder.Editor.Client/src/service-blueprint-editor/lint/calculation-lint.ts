@@ -151,7 +151,7 @@ const DESCRIBE: { [K in CalculationDiagnostic['kind']]: Describe<K> } = {
     anchor: d.field,
   }),
   'field-invalid-value-kind': (d) => ({
-    message: `"${fieldPath(d.field)}.valueKind": "${d.valueKind}" is not a valid valueKind — expected "number", "string" or "boolean", or omit it.`,
+    message: `"${fieldPath(d.field)}.valueKind": "${d.valueKind}" is not a valid valueKind — expected "number", "string", "boolean" or "date", or omit it.`,
     pathHint: `${fieldPath(d.field)}.valueKind`,
     anchor: d.valueKind,
   }),

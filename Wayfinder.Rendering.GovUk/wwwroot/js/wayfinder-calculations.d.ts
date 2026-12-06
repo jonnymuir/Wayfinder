@@ -5,6 +5,18 @@
 
 export declare class CalculationError extends Error {}
 
+/** A date (0001-01-01 to 9999-12-31), its own kind of value; toString() gives ISO 8601. */
+export declare class CalcDate {
+  readonly year: number;
+  readonly month: number;
+  readonly day: number;
+  readonly dayNumber: number;
+  static of(year: number, month: number, day: number): CalcDate | null;
+  static fromDayNumber(dayNumber: number): CalcDate | null;
+  cmp(other: CalcDate): number;
+  toString(): string;
+}
+
 /** Every function an expression can call, for editors that highlight or complete them. */
 export declare const functionNames: readonly string[];
 

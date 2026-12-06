@@ -275,13 +275,13 @@ public sealed class CalculationEvaluator
             case "<>":
                 return !ValuesEqual(left, right);
             case "<":
-                return ToDecimal(left, context) < ToDecimal(right, context);
+                return CalculationOrdering.Compare(left, right, context) < 0;
             case "<=":
-                return ToDecimal(left, context) <= ToDecimal(right, context);
+                return CalculationOrdering.Compare(left, right, context) <= 0;
             case ">":
-                return ToDecimal(left, context) > ToDecimal(right, context);
+                return CalculationOrdering.Compare(left, right, context) > 0;
             case ">=":
-                return ToDecimal(left, context) >= ToDecimal(right, context);
+                return CalculationOrdering.Compare(left, right, context) >= 0;
             case "+":
                 return ToDecimal(left, context) + ToDecimal(right, context);
             case "-":

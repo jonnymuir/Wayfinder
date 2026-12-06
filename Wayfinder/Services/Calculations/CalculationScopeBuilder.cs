@@ -108,6 +108,7 @@ public static class CalculationScopeBuilder
     {
         "number" => ParseNumeric(raw),
         "boolean" => bool.TryParse(raw.Trim(), out var boolValue) ? boolValue : raw,
+        "date" => DateOnly.TryParseExact(raw.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : raw,
         _ => raw,
     };
 
