@@ -9,6 +9,16 @@ version.
 Releases up to and including v0.19.0 are listed on
 [GitHub Releases](https://github.com/jonnymuir/Wayfinder/releases).
 
+## [0.29.2] - 2026-12-06
+
+Also releases `Wayfinder.Rendering.GovUk` 0.14.1.
+
+### Fixed
+
+- In bulk data review, corrections to several rows saved at the same time could leave the page
+  holding an older state version, so the next button click (such as resubmitting) was refused and
+  the page reloaded without the action. The page now keeps the newest version and route buttons.
+
 ## [0.29.1] - 2026-12-06
 
 ### Fixed
