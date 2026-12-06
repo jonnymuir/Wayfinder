@@ -540,6 +540,11 @@ export interface ServiceBlueprintCalculationFieldShape {
   shape?: Record<string, ServiceBlueprintCalculationFieldShape>;
 }
 
+export interface ServiceBlueprintCalculationRequirement {
+  pack: string;
+  version: number;
+}
+
 export interface ServiceBlueprintCalculationSeries {
   over: string;
   from: string;
@@ -551,6 +556,7 @@ export interface ServiceBlueprintCalculationSet {
   tables?: Record<string, ServiceBlueprintCalculationTable>;
   fields: Record<string, ServiceBlueprintCalculationField>;
   series?: Record<string, ServiceBlueprintCalculationSeries>;
+  requires?: ServiceBlueprintCalculationRequirement[];
 }
 
 export interface ServiceBlueprintCalculationTable {
@@ -733,8 +739,9 @@ export const yamlShapes: Record<string, YamlShape> = {
   ServiceBlueprint: { keys: ['definitionKey', 'displayName', 'version', 'description', 'schemaVersion', 'authoredServiceBlueprintId', 'initialStage', 'requestPolicy', 'allowManualRestart', 'queues', 'stages', 'gateways', 'calculations', 'handoffs', 'tags', 'layout'], nested: { queues: 'QueueDefinition', stages: 'StageDefinition', gateways: 'ServiceBlueprintGatewayDefinition', calculations: 'ServiceBlueprintCalculationSet', handoffs: 'HandoffDefinition', layout: 'ServiceBlueprintLayoutDefinition' }, maps: {} },
   ServiceBlueprintCalculationField: { keys: ['expr', 'source', 'format', 'valueKind', 'default', 'shape'], nested: {}, maps: { shape: 'ServiceBlueprintCalculationFieldShape' } },
   ServiceBlueprintCalculationFieldShape: { keys: ['valueKind', 'default', 'shape'], nested: {}, maps: { shape: 'ServiceBlueprintCalculationFieldShape' } },
+  ServiceBlueprintCalculationRequirement: { keys: ['pack', 'version'], nested: {}, maps: {} },
   ServiceBlueprintCalculationSeries: { keys: ['over', 'from', 'to', 'values'], nested: {}, maps: {} },
-  ServiceBlueprintCalculationSet: { keys: ['tables', 'fields', 'series'], nested: {}, maps: { tables: 'ServiceBlueprintCalculationTable', fields: 'ServiceBlueprintCalculationField', series: 'ServiceBlueprintCalculationSeries' } },
+  ServiceBlueprintCalculationSet: { keys: ['tables', 'fields', 'series', 'requires'], nested: { requires: 'ServiceBlueprintCalculationRequirement' }, maps: { tables: 'ServiceBlueprintCalculationTable', fields: 'ServiceBlueprintCalculationField', series: 'ServiceBlueprintCalculationSeries' } },
   ServiceBlueprintCalculationTable: { keys: ['interpolate', 'values', 'codes'], nested: {}, maps: {} },
   ServiceBlueprintGatewayDefinition: { keys: ['key', 'displayName', 'description', 'gatewayType', 'queueKey', 'actor', 'waitingContent', 'waitingPace', 'waitingExpectedSeconds', 'waitingPollIntervalMs', 'waitingIcon', 'waitingAllowDefer', 'waitingDeferMessage', 'icon', 'roleGates', 'routes', 'requiredIncomingQueues'], nested: { routes: 'ServiceBlueprintRouteDefinition' }, maps: {} },
   ServiceBlueprintLayoutDefinition: { keys: ['nodes', 'routes'], nested: {}, maps: { nodes: 'NodePosition', routes: 'NodePosition' } },

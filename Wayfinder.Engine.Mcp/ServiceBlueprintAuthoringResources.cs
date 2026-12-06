@@ -34,7 +34,7 @@ public static class ServiceBlueprintAuthoringResources
         Title = "Wayfinder Calculation Expression Language",
         MimeType = "text/markdown")]
     [System.ComponentModel.Description(
-        "Grammar, function reference (if/min/max/clamp/abs/floor/round/pow/lookup), tables/series " +
+        "Grammar, function reference (numbers, text, dates, code tables and lookup), function packs, tables/series " +
         "semantics, decimal numeric semantics, showWhen visibility expressions, and a worked walkthrough " +
         "for the declarative calculation expression language used in a blueprint's `calculations` block " +
         "and any component's `showWhen`.")]

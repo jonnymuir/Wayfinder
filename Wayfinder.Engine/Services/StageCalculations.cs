@@ -17,9 +17,10 @@ namespace Wayfinder.Engine.Services;
 internal sealed partial class StageCalculations(
     ILogger logger,
     InstanceRepository instances,
-    Func<ServiceRequest, ServiceBlueprint, StageDefinition, IReadOnlyDictionary<string, object?>?> resolveServiceInputs)
+    Func<ServiceRequest, ServiceBlueprint, StageDefinition, IReadOnlyDictionary<string, object?>?> resolveServiceInputs,
+    CalculationFunctionRegistry functions)
 {
-    private readonly CalculationEvaluator _calculationEvaluator = new();
+    private readonly CalculationEvaluator _calculationEvaluator = new(functions);
 
     private static readonly JsonSerializerOptions LiveModelJsonOptions = new()
     {

@@ -143,6 +143,8 @@
     { "name": "boolean input through logic", "inputs": { "member": { "active": true }, "quoteMode": false }, "expr": "member.active and not quoteMode", "expect": true },
     { "name": "unknown name is an error", "expr": "nosuchthing + 1", "expectError": true },
     { "name": "unknown function is an error", "expr": "eval(1)", "expectError": true },
+    {"name": "a pack function this runtime does not have is an error", "expr": "uk.isNino('QQ123456A')", "expectError": true},
+    {"name": "a function name may have at most one dot", "expr": "a.b.c(1)", "expectError": true},
     { "name": "unterminated string is an error", "expr": "'oops", "expectError": true },
     { "name": "trailing tokens are an error", "expr": "1 + 2 3", "expectError": true },
 

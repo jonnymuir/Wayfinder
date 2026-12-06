@@ -19,7 +19,8 @@ namespace Wayfinder.Engine.Services.Validation;
 /// </summary>
 internal sealed class ServiceBlueprintValidator(
     IReadOnlyList<IServiceBlueprintStructuralValidator> structuralValidators,
-    IQueueCapabilitiesProvider? queueCapabilities)
+    IQueueCapabilitiesProvider? queueCapabilities,
+    CalculationFunctionRegistry functions)
 {
     private static readonly IReadOnlyDictionary<string, object?> EmptyFieldValues = new Dictionary<string, object?>();
 
@@ -38,7 +39,7 @@ internal sealed class ServiceBlueprintValidator(
         var gaps = StaticScopeGaps.For(blueprint, serviceInputs);
         diagnostics.AddRange(serviceInputs.UnverifiedWarnings());
 
-        var evaluator = new CalculationEvaluator();
+        var evaluator = new CalculationEvaluator(functions);
         // With no calculations block there is nothing to resolve, so the caller's own mock values stand in as given.
         var serviceValues = blueprint.Calculations is null ? mockServiceInputs : serviceInputs.Resolved;
         var (expressionScope, calculationDiagnostics) = EvaluateCalculations(blueprint, evaluator, serviceValues, gaps);
@@ -60,6 +61,7 @@ internal sealed class ServiceBlueprintValidator(
             .Concat(blueprint.ValidateWaiting())
             .Concat(ComponentPropertyDiagnostics(blueprint))
             .Concat(_queueChecks.Diagnostics(blueprint))
+            .Concat(new PackFunctionChecks(functions, blueprint).Diagnostics())
             .Concat(structuralValidators.SelectMany(validator => validator.Validate(blueprint)));
 
     /// <summary>

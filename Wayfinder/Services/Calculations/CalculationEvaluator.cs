@@ -44,6 +44,14 @@ public sealed class CalculationEvaluator
 {
     private const int MaxSeriesRows = 1000;
 
+    private readonly CalculationFunctionRegistry _functions;
+
+    /// <param name="functions">The functions expressions can call: the built-in ones by default, or a registry with the host's function packs.</param>
+    public CalculationEvaluator(CalculationFunctionRegistry? functions = null)
+    {
+        _functions = functions ?? CalculationFunctionRegistry.Core;
+    }
+
     /// <summary>
     /// Evaluates a single standalone expression (e.g. a component's showWhen) against a
     /// scope that already contains inputs and calculated fields. Tables from
@@ -321,7 +329,12 @@ public sealed class CalculationEvaluator
             return CalculationTables.Lookup(tableRef.Path, args, calculations);
         }
 
-        return CalculationFunctionRegistry.Core.TryGet(call.Name, out var function)
+        if (call.Name.Contains('.', StringComparison.Ordinal))
+        {
+            return PackFunctionCalls.Invoke(_functions, call.Name, args, calculations);
+        }
+
+        return CalculationFunctionRegistry.TryGetCore(call.Name, out var function)
             ? function(args)
             : throw new CalculationException($"Unknown function '{call.Name}' in {context}.");
     }

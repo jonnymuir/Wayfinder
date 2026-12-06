@@ -25,13 +25,14 @@ public class AuthoringMcpGuidanceTests
         public Task<bool> DeleteAsync(string definitionKey, CancellationToken ct = default) => Task.FromResult(false);
     }
 
-    private static async Task<McpClient> ConnectAsync(string? hostInstructions = null)
+    private static async Task<McpClient> ConnectAsync(string? hostInstructions = null, Action<IServiceCollection>? configure = null)
     {
         var (client, _) = AuthTestHost.Build(
             s =>
             {
                 s.AddSingleton<IServiceBlueprintSourceStore, EmptyStore>();
                 s.AddServiceBlueprintAuthoring();
+                configure?.Invoke(s);
                 s.AddServiceBlueprintAuthoringMcp(hostInstructions);
             },
             e => e.MapServiceBlueprintAuthoringMcp(authorizationPolicy: AuthTestHost.BlueprintsAdminPolicy));
@@ -75,6 +76,17 @@ public class AuthoringMcpGuidanceTests
 
         result.Contents.OfType<TextResourceContents>().Single().Text
             .Should().Contain("## Where each part of a service lives");
+    }
+
+    [Fact]
+    public async Task TheFunctionCatalogListsTheHostsPackFunctionsByTheNameAnExpressionUses()
+    {
+        await using var mcp = await ConnectAsync(configure: s => s.AddCalculationFunctionPacks(new Support.TestFunctionPack()));
+
+        var result = await mcp.ReadResourceAsync("service-blueprint-docs://calculation-functions");
+
+        result.Contents.OfType<TextResourceContents>().Single().Text
+            .Should().Contain("\"name\": \"test.initials\"").And.Contain("\"pack\": \"test\"").And.Contain("\"name\": \"round\"");
     }
 
     [Fact]

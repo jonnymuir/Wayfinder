@@ -5,6 +5,9 @@
 
 export declare class CalculationError extends Error {}
 
+/** A function pack call: packs run only on the server, so a browser preview leaves its value to the server. */
+export declare class ServerOnlyFunctionError extends CalculationError {}
+
 /** A date (0001-01-01 to 9999-12-31), its own kind of value; toString() gives ISO 8601. */
 export declare class CalcDate {
   readonly year: number;
@@ -78,6 +81,8 @@ export interface CalculationSeriesDefinition {
 
 export interface CalculationSet {
   tables?: Record<string, CalculationTableDefinition>;
+  /** Function packs the calculations call, each at a major version; packs run only on the server. */
+  requires?: Array<{ pack: string; version: number }>;
   fields?: Record<string, CalculationFieldDefinition>;
   series?: Record<string, CalculationSeriesDefinition>;
 }

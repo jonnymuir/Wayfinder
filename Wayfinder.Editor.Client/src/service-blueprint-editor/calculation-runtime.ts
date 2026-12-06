@@ -19,6 +19,7 @@ import {
   Dec,
   evaluateExpression,
   parseExpression,
+  ServerOnlyFunctionError,
   toScope,
   type CalculationNode,
   type CalculationSet,
@@ -133,7 +134,12 @@ function firstSegment(path: string): string {
   return dot === -1 ? path : path.slice(0, dot);
 }
 
-export type FieldPreviewResult = { status: 'ok'; display: string } | { status: 'error'; message: string } | { status: 'service' };
+/** `server`: the field calls a function pack (or depends on one that does), which only the server can work out. */
+export type FieldPreviewResult =
+  | { status: 'ok'; display: string }
+  | { status: 'error'; message: string }
+  | { status: 'service' }
+  | { status: 'server' };
 
 /**
  * Evaluates every non-service field in `calculations.fields`, in the object's own key order —
@@ -151,28 +157,48 @@ export function tryEvaluateFieldsForPreview(
 ): { results: Record<string, FieldPreviewResult>; scope: Record<string, unknown> } {
   const scope: Record<string, unknown> = toScope(sampleInputs);
   const results: Record<string, FieldPreviewResult> = {};
+  const serverOnly = new Set<string>();
 
   for (const [name, field] of Object.entries(calculations.fields ?? {})) {
-    if ((field.source ?? '').toLowerCase() === 'service') {
-      results[name] = { status: 'service' };
-      continue;
-    }
-
-    if (!field.expr?.trim()) {
-      results[name] = { status: 'error', message: 'No expression set.' };
-      continue;
-    }
-
-    try {
-      const value = evaluateExpression(field.expr, scope, calculations);
-      scope[name] = value;
-      results[name] = { status: 'ok', display: displayValue(value) };
-    } catch (error) {
-      results[name] = { status: 'error', message: describeError(error).message };
-    }
+    results[name] = previewField(name, field, { scope, calculations, serverOnly });
   }
 
   return { results, scope };
+}
+
+interface PreviewState {
+  scope: Record<string, unknown>;
+  calculations: CalculationSet;
+  /** Fields only the server can work out: they call a function pack, or depend on a field that does. */
+  serverOnly: Set<string>;
+}
+
+function previewField(name: string, field: { source?: string; expr?: string }, state: PreviewState): FieldPreviewResult {
+  if ((field.source ?? '').toLowerCase() === 'service') {
+    return { status: 'service' };
+  }
+
+  if (!field.expr?.trim()) {
+    return { status: 'error', message: 'No expression set.' };
+  }
+
+  if (extractReferencedNames(field.expr)?.scopeNames.some((reference) => state.serverOnly.has(reference))) {
+    state.serverOnly.add(name);
+    return { status: 'server' };
+  }
+
+  try {
+    const value = evaluateExpression(field.expr, state.scope, state.calculations);
+    state.scope[name] = value;
+    return { status: 'ok', display: displayValue(value) };
+  } catch (error) {
+    if (!(error instanceof ServerOnlyFunctionError)) {
+      return { status: 'error', message: describeError(error).message };
+    }
+
+    state.serverOnly.add(name);
+    return { status: 'server' };
+  }
 }
 
 export type SeriesPreviewResult = { status: 'ok'; rows: Array<Record<string, string>> } | { status: 'error'; message: string };

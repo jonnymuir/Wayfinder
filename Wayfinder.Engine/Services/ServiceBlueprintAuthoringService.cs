@@ -1,6 +1,7 @@
 using Wayfinder.Models.ServiceDesign;
 using Wayfinder.Engine.Abstractions;
 using Wayfinder.Engine.Services.Validation;
+using Wayfinder.Services.Calculations;
 
 namespace Wayfinder.Engine.Services;
 
@@ -13,9 +14,11 @@ public sealed class ServiceBlueprintAuthoringService(
     IServiceBlueprintSourceStore store,
     IEnumerable<IServiceBlueprintStructuralValidator>? structuralValidators = null,
     IQueueCapabilitiesProvider? queueCapabilities = null,
-    IDesignNoteStore? designNotes = null)
+    IDesignNoteStore? designNotes = null,
+    CalculationFunctionRegistry? calculationFunctions = null)
 {
-    private readonly ServiceBlueprintValidator _validator = new(structuralValidators?.ToArray() ?? [], queueCapabilities);
+    private readonly ServiceBlueprintValidator _validator = new(
+        structuralValidators?.ToArray() ?? [], queueCapabilities, calculationFunctions ?? CalculationFunctionRegistry.Core);
 
     public Task<IReadOnlyList<ServiceBlueprintSourceSummary>> ListAsync(CancellationToken ct = default) =>
         store.ListAsync(ct);
