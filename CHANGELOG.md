@@ -9,6 +9,46 @@ version.
 Releases up to and including v0.19.0 are listed on
 [GitHub Releases](https://github.com/jonnymuir/Wayfinder/releases).
 
+## [0.29.0] - 2026-12-06
+
+Also releases `Wayfinder.Rendering.GovUk` 0.14.0 (the browser runtime gains the same functions) and
+`Wayfinder.Editor` 0.13.0 (completions, code tables and pack previews).
+
+### Added
+
+- Text functions in the calculation language: `trim`, `upper`, `lower`, `len`, `left`, `right`,
+  `mid`, `concat`, `replace`, `padLeft`, `startsWith`, `endsWith`, `contains`, `isBlank`,
+  `coalesce`, `number` and `text`. They give the same result on every machine and in the browser.
+  See [Text functions](docs/guides/calculation-language.md#text-functions).
+- Dates in the calculation language. A date is its own kind of value that compares with `<`, `=`
+  and the rest, with `date`, `parseDate`, `year`, `month`, `day`, `addDays`, `addMonths`,
+  `addYears`, `daysBetween`, `wholeMonthsBetween` and `wholeYearsBetween`. `wholeYearsBetween`
+  gives an age the way UK law counts it. A host passes the date a calculation is worked out on as a
+  service field (`valueKind: date`); there is no `today()`. A date shows on a page as
+  "5 December 2024", and crosses JSON as `{ "$date": "2024-12-05" }`. See
+  [Date functions](docs/guides/calculation-language.md#date-functions).
+- Code tables: a calculation table can hold `codes`, translating a code to text with
+  `lookup(table, 'M')`. A code not in the table is an error, never a blank. See
+  [Code tables](docs/guides/calculation-language.md#code-tables).
+- Function packs. A host installs domain functions with `services.AddCalculationFunctionPacks(...)`
+  (`ICalculationFunctionPack`), and a blueprint calls them by namespaced name, such as
+  `uk.isNino(nino)`, after declaring the pack in `calculations.requires`. Validation reports a
+  required pack the host doesn't have (`CALC_PACK_UNAVAILABLE`), and warns where a page can't
+  preview a pack function (`CALC_SERVER_ONLY_FUNCTION`). `CalculationPackConformance` tests a pack,
+  and the `service-blueprint-docs://calculation-functions` MCP resource lists every function on the
+  host. See [Function packs](docs/guides/calculation-language.md#function-packs).
+
+### Changed
+
+- Error messages show numbers and dates the same way on every machine.
+
+### Fixed
+
+- `clamp(value, lo, hi)` with `lo` above `hi` gave `hi` on the server but `lo` in the browser. Both
+  now give `hi`.
+- A whole-number argument too large for the language, such as a series `from` of 100000000000,
+  failed with an `OverflowException` instead of a calculation error.
+
 ## [0.28.0] - 2026-11-17
 
 ### Added
