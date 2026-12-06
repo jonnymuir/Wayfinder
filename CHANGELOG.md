@@ -9,6 +9,15 @@ version.
 Releases up to and including v0.19.0 are listed on
 [GitHub Releases](https://github.com/jonnymuir/Wayfinder/releases).
 
+## [0.29.3] - 2026-12-06
+
+Also releases `Wayfinder.Engine.Worklist` 0.6.1.
+
+### Fixed
+
+- The worklist shows a refused action, such as one made from an out-of-date page, with the reason,
+  instead of reloading the page as if nothing had been clicked.
+
 ## [0.29.2] - 2026-12-06
 
 Also releases `Wayfinder.Rendering.GovUk` 0.14.1.
