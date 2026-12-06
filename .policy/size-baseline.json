@@ -3,7 +3,7 @@
     "Wayfinder/Models/ServiceDesign/Components/BuiltInComponentDescriptors.cs": 447,
     "Wayfinder/Models/ServiceDesign/ServiceBlueprint.DataDisplayBindings.cs": 410,
     "Wayfinder/Models/ServiceDesign/ServiceRequestResponseEnvelope.cs": 419,
-    "Wayfinder/Services/Calculations/CalculationEvaluator.cs": 447,
+    "Wayfinder/Services/Calculations/CalculationEvaluator.cs": 436,
     "Wayfinder.Editor.Client/src/service-blueprint-editor/component-property-editor.ts": 534,
     "Wayfinder.Editor.Client/src/service-blueprint-editor/graph/service-blueprint-graph-layout.ts": 827,
     "Wayfinder.Editor.Client/src/service-blueprint-editor/service-blueprint-validation.ts": 804,
@@ -14,7 +14,7 @@
     "Wayfinder.ReferenceApp/Program.cs": 428,
     "Wayfinder.Rendering.GovUk/GovUkFields.cs": 424,
     "Wayfinder.Rendering.GovUk/wwwroot/js/wayfinder-bulk-data-review.js": 509,
-    "Wayfinder.Rendering.GovUk/wwwroot/js/wayfinder-calculations.js": 774
+    "Wayfinder.Rendering.GovUk/wwwroot/js/wayfinder-calculations.js": 511
   },
   "methods": {
     "SafetyNetUnderwriting/ContributionsValidation.cs": 74,

@@ -5,8 +5,8 @@ namespace Wayfinder.Services.Calculations;
 
 /// <summary>
 /// The functions an expression can call, by name. Immutable once built, so evaluation never
-/// depends on what was registered when. Today it holds only the core functions; it is the single
-/// dispatch path that function packs will extend.
+/// depends on what was registered when. It is the single dispatch path for every function, which
+/// function packs will extend.
 /// </summary>
 internal sealed class CalculationFunctionRegistry
 {
@@ -26,6 +26,23 @@ internal sealed class CalculationFunctionRegistry
         ["round"] = CoreFunctions.Round,
         ["pow"] = CoreFunctions.Pow,
         ["matches"] = CoreFunctions.Matches,
+        ["trim"] = TextFunctions.Trim,
+        ["upper"] = TextFunctions.Upper,
+        ["lower"] = TextFunctions.Lower,
+        ["len"] = TextFunctions.Len,
+        ["left"] = TextFunctions.Left,
+        ["right"] = TextFunctions.Right,
+        ["mid"] = TextFunctions.Mid,
+        ["concat"] = TextFunctions.Concat,
+        ["replace"] = TextFunctions.Replace,
+        ["padLeft"] = TextFunctions.PadLeft,
+        ["startsWith"] = TextFunctions.StartsWith,
+        ["endsWith"] = TextFunctions.EndsWith,
+        ["contains"] = TextFunctions.Contains,
+        ["isBlank"] = TextFunctions.IsBlank,
+        ["coalesce"] = TextFunctions.Coalesce,
+        ["number"] = TextFunctions.Number,
+        ["text"] = TextFunctions.Text,
     });
 
     public bool TryGet(string name, [MaybeNullWhen(false)] out Func<CalculationArguments, object?> function) =>

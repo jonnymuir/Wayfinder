@@ -25,111 +25,15 @@
  * both runtimes — wrap outputs that matter in round().
  */
 
-export class CalculationError extends Error {}
+import { CalculationError, Dec, toBool, toDec, toInteger } from './wayfinder-calculation-values.js';
+import { CalculationArguments, functions } from './wayfinder-calculation-functions.js';
+import { applyOperator } from './wayfinder-calculation-operators.js';
+import { lookupTable } from './wayfinder-calculation-tables.js';
 
-const SCALE = 12;
-const ONE = 10n ** BigInt(SCALE);
+export { CalculationError, Dec };
 
-/** Fixed-point decimal value: mantissa scaled by 10^12. */
-export class Dec {
-  constructor(mantissa) {
-    this.m = mantissa;
-  }
-
-  static fromString(text) {
-    const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(text.trim());
-    if (!match) {
-      throw new CalculationError(`Invalid number '${text}'.`);
-    }
-
-    const [, sign, whole, fraction = ''] = match;
-    const digits = fraction.length > SCALE ? fraction.slice(0, SCALE) : fraction.padEnd(SCALE, '0');
-    let mantissa = BigInt(whole) * ONE + BigInt(digits === '' ? 0 : digits);
-    if (fraction.length > SCALE && Number(fraction[SCALE]) >= 5) {
-      mantissa += 1n;
-    }
-
-    return new Dec(sign === '-' ? -mantissa : mantissa);
-  }
-
-  static fromNumber(value) {
-    if (!Number.isFinite(value)) {
-      throw new CalculationError(`Cannot convert ${value} to a decimal.`);
-    }
-
-    return Dec.fromString(value.toFixed(SCALE));
-  }
-
-  toNumber() {
-    return Number(this.m) / Number(ONE);
-  }
-
-  toString() {
-    const negative = this.m < 0n;
-    const abs = negative ? -this.m : this.m;
-    const whole = abs / ONE;
-    const fraction = (abs % ONE).toString().padStart(SCALE, '0').replace(/0+$/, '');
-    return `${negative ? '-' : ''}${whole}${fraction ? '.' + fraction : ''}`;
-  }
-
-  add(other) {
-    return new Dec(this.m + other.m);
-  }
-
-  sub(other) {
-    return new Dec(this.m - other.m);
-  }
-
-  mul(other) {
-    return new Dec(divRoundHalfAway(this.m * other.m, ONE));
-  }
-
-  div(other) {
-    if (other.m === 0n) {
-      throw new CalculationError('Division by zero.');
-    }
-
-    return new Dec(divRoundHalfAway(this.m * ONE, other.m));
-  }
-
-  neg() {
-    return new Dec(-this.m);
-  }
-
-  abs() {
-    return this.m < 0n ? this.neg() : this;
-  }
-
-  floor() {
-    const remainder = ((this.m % ONE) + ONE) % ONE;
-    return new Dec(this.m - remainder);
-  }
-
-  round(places) {
-    const factor = 10n ** BigInt(SCALE - places);
-    return new Dec(divRoundHalfAway(this.m, factor) * factor);
-  }
-
-  cmp(other) {
-    return this.m < other.m ? -1 : this.m > other.m ? 1 : 0;
-  }
-
-  eq(other) {
-    return this.m === other.m;
-  }
-}
-
-Dec.zero = new Dec(0n);
-
-function divRoundHalfAway(numerator, denominator) {
-  const negative = numerator < 0n !== denominator < 0n;
-  const n = numerator < 0n ? -numerator : numerator;
-  const d = denominator < 0n ? -denominator : denominator;
-  const quotient = n / d;
-  const remainder = n % d;
-  const rounded = remainder * 2n >= d ? quotient + 1n : quotient;
-  return negative ? -rounded : rounded;
-}
+/** Every function an expression can call, for editors that highlight or complete them. */
+export const functionNames = Object.freeze(['lookup', ...functions.keys()]);
 
 // ─── Parser ────────────────────────────────────────────────────────────────────
 //
@@ -162,6 +66,10 @@ const MAX_EXPRESSION_LENGTH = 10000;
 const MAX_TOKENS = 1000;
 const MAX_NESTING_DEPTH = 64;
 
+const isOp = (token, value) => token?.kind === 'op' && token.value === value;
+const isPrefixOperator = (token) => isOp(token, '-') || (token.kind === 'identifier' && token.value === 'not');
+const depthChange = (token) => (isOp(token, '(') ? 1 : isOp(token, ')') ? -1 : 0);
+
 function enforceShapeLimits(tokens) {
   if (tokens.length > MAX_TOKENS) {
     throw new CalculationError(`Expression is too long (${tokens.length} tokens); the limit is ${MAX_TOKENS}.`);
@@ -170,17 +78,9 @@ function enforceShapeLimits(tokens) {
   let depth = 0;
   let prefixRun = 0;
   for (const token of tokens) {
-    if (token.kind === 'op' && token.value === '(') {
-      depth++;
-    } else if (token.kind === 'op' && token.value === ')') {
-      depth--;
-    }
-
-    prefixRun = (token.kind === 'op' && token.value === '-') || (token.kind === 'identifier' && token.value === 'not')
-      ? prefixRun + 1
-      : 0;
-
-    if (depth > MAX_NESTING_DEPTH || prefixRun > MAX_NESTING_DEPTH) {
+    depth += depthChange(token);
+    prefixRun = isPrefixOperator(token) ? prefixRun + 1 : 0;
+    if (Math.max(depth, prefixRun) > MAX_NESTING_DEPTH) {
       throw new CalculationError(
         `Expression is nested too deeply; the limit is ${MAX_NESTING_DEPTH} levels (at position ${token.position}).`,
       );
@@ -223,60 +123,60 @@ export function tokenize(text) {
   const tokens = [];
   let i = 0;
   while (i < text.length) {
-    const c = text[i];
-    if (/\s/.test(c)) {
+    if (/\s/.test(text[i])) {
       i++;
       continue;
     }
 
-    if (/[0-9]/.test(c)) {
-      const start = i;
-      while (i < text.length && /[0-9.]/.test(text[i])) i++;
-      tokens.push({ kind: 'number', value: text.slice(start, i), position: start });
-      continue;
-    }
-
-    if (/[A-Za-z_]/.test(c)) {
-      const start = i;
-      while (i < text.length && /[A-Za-z0-9_.]/.test(text[i])) i++;
-      tokens.push({ kind: 'identifier', value: text.slice(start, i), position: start });
-      continue;
-    }
-
-    if (c === "'") {
-      const start = ++i;
-      while (i < text.length && text[i] !== "'") i++;
-      if (i >= text.length) {
-        throw new CalculationError(`Unterminated string starting at position ${start - 1}.`);
-      }
-
-      tokens.push({ kind: 'string', value: text.slice(start, i), position: start - 1 });
-      i++;
-      continue;
-    }
-
-    if (c === '<' && (text[i + 1] === '=' || text[i + 1] === '>')) {
-      tokens.push({ kind: 'op', value: text.slice(i, i + 2), position: i });
-      i += 2;
-      continue;
-    }
-
-    if (c === '>' && text[i + 1] === '=') {
-      tokens.push({ kind: 'op', value: '>=', position: i });
-      i += 2;
-      continue;
-    }
-
-    if ('+-*/()=<>,'.includes(c)) {
-      tokens.push({ kind: 'op', value: c, position: i });
-      i++;
-      continue;
-    }
-
-    throw new CalculationError(`Unexpected character '${c}' at position ${i}.`);
+    const { token, next } = scanToken(text, i);
+    tokens.push(token);
+    i = next;
   }
 
   return tokens;
+}
+
+const TWO_CHARACTER_OPERATORS = new Set(['<=', '<>', '>=']);
+
+function scanWhile(text, start, pattern) {
+  let i = start;
+  while (i < text.length && pattern.test(text[i])) i++;
+  return i;
+}
+
+function scanRun(text, start, kind, pattern) {
+  const next = scanWhile(text, start, pattern);
+  return { token: { kind, value: text.slice(start, next), position: start }, next };
+}
+
+function scanString(text, start) {
+  const end = text.indexOf("'", start + 1);
+  if (end < 0) {
+    throw new CalculationError(`Unterminated string starting at position ${start}.`);
+  }
+
+  return { token: { kind: 'string', value: text.slice(start + 1, end), position: start }, next: end + 1 };
+}
+
+function scanOperator(text, start) {
+  const pair = text.slice(start, start + 2);
+  if (TWO_CHARACTER_OPERATORS.has(pair)) {
+    return { token: { kind: 'op', value: pair, position: start }, next: start + 2 };
+  }
+
+  if ('+-*/()=<>,'.includes(text[start])) {
+    return { token: { kind: 'op', value: text[start], position: start }, next: start + 1 };
+  }
+
+  throw new CalculationError(`Unexpected character '${text[start]}' at position ${start}.`);
+}
+
+function scanToken(text, start) {
+  const c = text[start];
+  if (/[0-9]/.test(c)) return scanRun(text, start, 'number', /[0-9.]/);
+  if (/[A-Za-z_]/.test(c)) return scanRun(text, start, 'identifier', /[A-Za-z0-9_.]/);
+  if (c === "'") return scanString(text, start);
+  return scanOperator(text, start);
 }
 
 function peekIdentifier(state) {
@@ -364,66 +264,72 @@ function parsePrimary(state) {
     throw new CalculationError('Unexpected end of expression.');
   }
 
-  if (token.kind === 'number') {
-    state.index++;
-    return { kind: 'number', value: Dec.fromString(token.value) };
-  }
-
-  if (token.kind === 'string') {
-    state.index++;
-    return { kind: 'text', value: token.value };
-  }
-
-  if (token.kind === 'identifier') {
-    if (token.value === 'true' || token.value === 'false') {
+  switch (token.kind) {
+    case 'number':
       state.index++;
-      return { kind: 'bool', value: token.value === 'true' };
-    }
-
-    const next = state.tokens[state.index + 1];
-    if (next && next.kind === 'op' && next.value === '(') {
-      if (token.value.includes('.')) {
-        throw new CalculationError(`'${token.value}' is not a valid function name.`);
-      }
-
-      state.index += 2;
-      const args = [];
-      if (!peekOp(state, ')')) {
-        for (;;) {
-          args.push(parseOr(state));
-          if (peekOp(state, ',')) {
-            state.index++;
-            continue;
-          }
-
-          break;
-        }
-      }
-
-      if (!peekOp(state, ')')) {
-        throw new CalculationError(`Missing ')' for function '${token.value}'.`);
-      }
-
+      return { kind: 'number', value: Dec.fromString(token.value) };
+    case 'string':
       state.index++;
-      return { kind: 'call', name: token.value, args };
-    }
-
-    state.index++;
-    return { kind: 'identifier', path: token.value };
+      return { kind: 'text', value: token.value };
+    case 'identifier':
+      return parseIdentifier(state, token);
   }
 
-  if (token.kind === 'op' && token.value === '(') {
-    state.index++;
-    const inner = parseOr(state);
-    if (!peekOp(state, ')')) {
-      throw new CalculationError("Missing closing ')'.");
-    }
-
-    state.index++;
-    return inner;
+  if (isOp(token, '(')) {
+    return parseGroup(state);
   }
 
   throw new CalculationError(`Unexpected '${token.value}' at position ${token.position}.`);
+}
+
+function parseIdentifier(state, token) {
+  if (token.value === 'true' || token.value === 'false') {
+    state.index++;
+    return { kind: 'bool', value: token.value === 'true' };
+  }
+
+  if (isOp(state.tokens[state.index + 1], '(')) {
+    return parseCall(state, token);
+  }
+
+  state.index++;
+  return { kind: 'identifier', path: token.value };
+}
+
+function parseCall(state, token) {
+  if (token.value.includes('.')) {
+    throw new CalculationError(`'${token.value}' is not a valid function name.`);
+  }
+
+  state.index += 2;
+  const args = peekOp(state, ')') ? [] : parseArguments(state);
+  expectClose(state, `Missing ')' for function '${token.value}'.`);
+  return { kind: 'call', name: token.value, args };
+}
+
+function parseArguments(state) {
+  const args = [parseOr(state)];
+  while (peekOp(state, ',')) {
+    state.index++;
+    args.push(parseOr(state));
+  }
+
+  return args;
+}
+
+function parseGroup(state) {
+  state.index++;
+  const inner = parseOr(state);
+  expectClose(state, "Missing closing ')'.");
+  return inner;
+}
+
+function expectClose(state, message) {
+  if (!peekOp(state, ')')) {
+    throw new CalculationError(message);
+  }
+
+  state.index++;
 }
 
 // ─── Evaluator ─────────────────────────────────────────────────────────────────
@@ -440,9 +346,12 @@ export function toScope(inputs) {
   return scope;
 }
 
+/** A group of named values (an object in scope), as opposed to a single value such as a number. */
+const isGroup = (value) => value !== null && typeof value === 'object' && !(value instanceof Dec);
+
 function toScopeValue(value) {
   if (typeof value === 'number') return Dec.fromNumber(value);
-  if (value !== null && typeof value === 'object' && !(value instanceof Dec)) {
+  if (isGroup(value)) {
     return toScope(value);
   }
 
@@ -558,168 +467,33 @@ function evaluateBinary(node, scope, set, context) {
   const left = evaluateNode(node.left, scope, set, context);
   const right = evaluateNode(node.right, scope, set, context);
 
-  switch (node.op) {
-    case '=':
-      return valuesEqual(left, right);
-    case '<>':
-      return !valuesEqual(left, right);
-    case '<':
-      return toDec(left, context).cmp(toDec(right, context)) < 0;
-    case '<=':
-      return toDec(left, context).cmp(toDec(right, context)) <= 0;
-    case '>':
-      return toDec(left, context).cmp(toDec(right, context)) > 0;
-    case '>=':
-      return toDec(left, context).cmp(toDec(right, context)) >= 0;
-    case '+':
-      return toDec(left, context).add(toDec(right, context));
-    case '-':
-      return toDec(left, context).sub(toDec(right, context));
-    case '*':
-      return toDec(left, context).mul(toDec(right, context));
-    case '/': {
-      const divisor = toDec(right, context);
-      if (divisor.eq(Dec.zero)) {
-        throw new CalculationError(`Division by zero in ${context}.`);
-      }
-
-      return toDec(left, context).div(divisor);
-    }
-    default:
-      throw new CalculationError(`Unknown operator '${node.op}' in ${context}.`);
-  }
+  return applyOperator(node.op, left, right, context);
 }
 
 function evaluateCall(node, scope, set, context) {
-  const arg = (i) => evaluateNode(node.args[i], scope, set, context);
-  const num = (i) => toDec(arg(i), context);
-  const requireArgs = (count) => {
-    if (node.args.length !== count) {
-      throw new CalculationError(`${node.name}() expects ${count} argument(s), got ${node.args.length}, in ${context}.`);
-    }
-  };
-
-  switch (node.name) {
-    case 'if':
-      requireArgs(3);
-      return toBool(arg(0), context) ? arg(1) : arg(2);
-
-    case 'min':
-    case 'max': {
-      if (node.args.length < 2) {
-        throw new CalculationError(`${node.name}() expects at least 2 arguments in ${context}.`);
-      }
-
-      let result = num(0);
-      for (let i = 1; i < node.args.length; i++) {
-        const next = num(i);
-        const takeNext = node.name === 'min' ? next.cmp(result) < 0 : next.cmp(result) > 0;
-        if (takeNext) result = next;
-      }
-
-      return result;
+  const args = new CalculationArguments(node.name, node.args.length, (i) => evaluateNode(node.args[i], scope, set, context), context);
+  if (node.name === 'lookup') {
+    args.requireCount(2);
+    if (node.args[0].kind !== 'identifier') {
+      throw new CalculationError(`lookup() requires a table name as its first argument in ${context}.`);
     }
 
-    case 'clamp': {
-      requireArgs(3);
-      const value = num(0);
-      const low = num(1);
-      const high = num(2);
-      return value.cmp(low) < 0 ? low : value.cmp(high) > 0 ? high : value;
-    }
-
-    case 'abs':
-      requireArgs(1);
-      return num(0).abs();
-
-    case 'floor':
-      requireArgs(1);
-      return num(0).floor();
-
-    case 'round': {
-      if (node.args.length !== 1 && node.args.length !== 2) {
-        throw new CalculationError(`round() expects 1 or 2 arguments in ${context}.`);
-      }
-
-      const places = node.args.length === 2 ? Number(num(1).toString()) : 0;
-      return num(0).round(places);
-    }
-
-    case 'pow':
-      requireArgs(2);
-      return Dec.fromNumber(Math.pow(num(0).toNumber(), num(1).toNumber()));
-
-    case 'lookup': {
-      requireArgs(2);
-      const tableRef = node.args[0];
-      if (tableRef.kind !== 'identifier') {
-        throw new CalculationError(`lookup() requires a table name as its first argument in ${context}.`);
-      }
-
-      return lookup(tableRef.path, num(1), set, context);
-    }
-
-    case 'matches': {
-      requireArgs(2);
-      const text = toStr(arg(0), context);
-      const pattern = toStr(arg(1), context);
-      // No evaluation timeout here (unlike the authoritative C# runtime's RegexPolicy.Timeout) —
-      // JS RegExp has no built-in cutoff. Harmless: this runtime is a non-authoritative preview
-      // accelerator only (see the calculation-language guide), so a pathological pattern is at
-      // worst a slow tab, never a trusted decision or a server-side hang.
-      let re;
-      try {
-        re = new RegExp(pattern);
-      } catch (ex) {
-        throw new CalculationError(`matches() has an invalid pattern '${pattern}' in ${context}: ${ex.message}`);
-      }
-
-      return re.test(text);
-    }
-
-    default:
-      throw new CalculationError(`Unknown function '${node.name}' in ${context}.`);
-  }
-}
-
-function lookup(tableName, key, set, context) {
-  const table = set.tables?.[tableName];
-  if (!table) {
-    throw new CalculationError(`Unknown table '${tableName}' in ${context}.`);
+    return lookupTable(node.args[0].path, args.number(1), set, context);
   }
 
-  const points = Object.entries(table.values)
-    .map(([k, v]) => ({ key: Dec.fromString(k), value: Dec.fromNumber(v) }))
-    .sort((a, b) => a.key.cmp(b.key));
-
-  if (points.length === 0) {
-    throw new CalculationError(`Table '${tableName}' is empty, in ${context}.`);
+  const fn = functions.get(node.name);
+  if (!fn) {
+    throw new CalculationError(`Unknown function '${node.name}' in ${context}.`);
   }
 
-  if (key.cmp(points[0].key) <= 0) return points[0].value;
-  if (key.cmp(points[points.length - 1].key) >= 0) return points[points.length - 1].value;
-
-  for (let i = 1; i < points.length; i++) {
-    if (key.cmp(points[i].key) > 0) continue;
-
-    const low = points[i - 1];
-    const high = points[i];
-
-    if ((table.interpolate ?? '').toLowerCase() === 'step') {
-      return key.eq(high.key) ? high.value : low.value;
-    }
-
-    return low.value.add(high.value.sub(low.value).mul(key.sub(low.key)).div(high.key.sub(low.key)));
-  }
-
-  return points[points.length - 1].value;
+  return fn(args);
 }
 
 function resolvePath(path, scope, context) {
   const segments = path.split('.');
   let current = scope;
   for (const segment of segments) {
-    if (current !== null && typeof current === 'object' && !(current instanceof Dec)) {
+    if (isGroup(current)) {
       const map = current;
       if (!(segment in map)) {
         throw new CalculationError(`Unknown name '${path}' in ${context}.`);
@@ -735,40 +509,3 @@ function resolvePath(path, scope, context) {
   return current;
 }
 
-function valuesEqual(left, right) {
-  if (left instanceof Dec || right instanceof Dec) {
-    return left instanceof Dec && right instanceof Dec && left.eq(right);
-  }
-
-  return left === right;
-}
-
-function toDec(value, context) {
-  if (value instanceof Dec) return value;
-  throw new CalculationError(
-    `Expected a number but got ${value === null || value === undefined ? 'nothing' : `'${value}'`} in ${context}.`,
-  );
-}
-
-function toBool(value, context) {
-  if (typeof value === 'boolean') return value;
-  throw new CalculationError(
-    `Expected true/false but got ${value === null || value === undefined ? 'nothing' : `'${value}'`} in ${context}.`,
-  );
-}
-
-function toStr(value, context) {
-  if (typeof value === 'string') return value;
-  throw new CalculationError(
-    `Expected a string but got ${value === null || value === undefined ? 'nothing' : `'${value}'`} in ${context}.`,
-  );
-}
-
-function toInteger(value, context) {
-  const dec = toDec(value, context);
-  if (!dec.eq(dec.floor())) {
-    throw new CalculationError(`Expected a whole number in ${context}.`);
-  }
-
-  return dec.toNumber();
-}

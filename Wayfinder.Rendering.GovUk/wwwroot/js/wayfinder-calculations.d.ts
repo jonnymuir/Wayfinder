@@ -5,6 +5,9 @@
 
 export declare class CalculationError extends Error {}
 
+/** Every function an expression can call, for editors that highlight or complete them. */
+export declare const functionNames: readonly string[];
+
 /** Fixed-point decimal value (BigInt mantissa, 12 decimal places) — see the .js file's own doc comment. */
 export declare class Dec {
   m: bigint;

@@ -22,6 +22,16 @@ internal sealed class CalculationArguments(string function, int count, Func<int,
 
     public string Text(int index) => CalculationValues.ToStr(evaluate(index), context);
 
+    public int Whole(int index) => CalculationValues.ToInteger(evaluate(index), context);
+
+    public void RequireAtLeast(int minimum)
+    {
+        if (count < minimum)
+        {
+            throw new CalculationException($"{function}() expects at least {minimum} arguments in {context}.");
+        }
+    }
+
     public void RequireCount(int expected)
     {
         if (count != expected)
