@@ -23,11 +23,7 @@ public partial record ServiceBlueprint
     public IReadOnlyList<ServiceBlueprintDiagnostic> ValidateSupportSystemActions()
     {
         var diagnostics = new List<ServiceBlueprintDiagnostic>();
-        var inputFieldKeys = Stages
-            .SelectMany(s => s.Components.GetSubmittableInputs())
-            .Select(c => c.FieldKey)
-            .Where(key => !string.IsNullOrWhiteSpace(key))
-            .ToHashSet(StringComparer.Ordinal);
+        var inputFieldKeys = GetBindableFieldKeys();
 
         foreach (var stage in Stages)
         {
@@ -98,6 +94,22 @@ public partial record ServiceBlueprint
     }
 
     /// <summary>
+    /// The fields an input can be bound to: one a form captures, or one an action writes (a support
+    /// system's output, a bulk dataset's id or counts), such as the dataset a replay reads corrections from.
+    /// </summary>
+    private HashSet<string> GetBindableFieldKeys()
+    {
+        var keys = Stages
+            .SelectMany(s => s.Components.GetSubmittableInputs())
+            .Select(c => c.FieldKey)
+            .Where(key => !string.IsNullOrWhiteSpace(key))
+            .ToHashSet(StringComparer.Ordinal);
+        keys.UnionWith(GetSupportSystemOutputFieldKeys());
+        keys.UnionWith(GetBulkDatasetIngestOutputFieldKeys());
+        return keys;
+    }
+
+    /// <summary>
     /// Checks an action's inputs against its capability: every required input is given, every given input is
     /// declared, and an input bound to a field names a field this blueprint captures.
     /// </summary>
@@ -148,7 +160,7 @@ public partial record ServiceBlueprint
             : new ServiceBlueprintDiagnostic(
                 "SUPPORT_SYSTEM_ACTION_INPUT_UNKNOWN_FIELD",
                 $"{path}.params.inputs.{key}",
-                $"Input '{key}' is bound to field '{value}', which is not a captured input field anywhere in this blueprint.");
+                $"Input '{key}' is bound to field '{value}', which no form in this blueprint captures and no action writes.");
     }
 
     /// <summary>What every input of one action is checked against.</summary>
