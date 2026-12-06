@@ -318,66 +318,12 @@ public sealed class CalculationEvaluator
                 throw new CalculationException($"lookup() requires a table name as its first argument in {context}.");
             }
 
-            return Lookup(tableRef.Path, args.Number(1), calculations, context);
+            return CalculationTables.Lookup(tableRef.Path, args, calculations);
         }
 
         return CalculationFunctionRegistry.Core.TryGet(call.Name, out var function)
             ? function(args)
             : throw new CalculationException($"Unknown function '{call.Name}' in {context}.");
-    }
-
-    private static decimal Lookup(
-        string tableName,
-        decimal key,
-        ServiceBlueprintCalculationSet calculations,
-        string context)
-    {
-        if (calculations.Tables is null || !calculations.Tables.TryGetValue(tableName, out var table))
-        {
-            throw new CalculationException($"Unknown table '{tableName}' in {context}.");
-        }
-
-        var points = table.Values
-            .Select(pair => (
-                Key: decimal.Parse(pair.Key, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture),
-                pair.Value))
-            .OrderBy(point => point.Key)
-            .ToArray();
-
-        if (points.Length == 0)
-        {
-            throw new CalculationException($"Table '{tableName}' is empty, in {context}.");
-        }
-
-        if (key <= points[0].Key)
-        {
-            return points[0].Value;
-        }
-
-        if (key >= points[^1].Key)
-        {
-            return points[^1].Value;
-        }
-
-        for (var i = 1; i < points.Length; i++)
-        {
-            if (key > points[i].Key)
-            {
-                continue;
-            }
-
-            var (lowKey, lowValue) = points[i - 1];
-            var (highKey, highValue) = points[i];
-
-            if (string.Equals(table.Interpolate, "step", StringComparison.OrdinalIgnoreCase))
-            {
-                return key == highKey ? highValue : lowValue;
-            }
-
-            return lowValue + (highValue - lowValue) * (key - lowKey) / (highKey - lowKey);
-        }
-
-        return points[^1].Value;
     }
 
     private static object? ResolvePath(string path, IReadOnlyDictionary<string, object?> scope, string context)

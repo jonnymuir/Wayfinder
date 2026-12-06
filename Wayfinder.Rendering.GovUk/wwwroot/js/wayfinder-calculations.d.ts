@@ -56,9 +56,11 @@ export type CalculationNode =
   | { kind: 'call'; name: string; args: CalculationNode[] };
 
 /** Table/field/series shapes matching ServiceBlueprintCalculationSet's JSON exactly (camelCase). */
+/** A table has either numeric `values` (interpolated) or text `codes` (matched exactly). */
 export interface CalculationTableDefinition {
   interpolate?: string;
-  values: Record<string, number>;
+  values?: Record<string, number>;
+  codes?: Record<string, string>;
 }
 
 export interface CalculationFieldDefinition {

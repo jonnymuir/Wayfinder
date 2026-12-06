@@ -104,10 +104,31 @@ export function inDependencyOrder(fields: CalcFields, currentOrder: string[]): {
 
 // ── tables ──────────────────────────────────────────────────────────────────
 
+/** A code table's rows are text, kept in `codes`; any other table's are numbers, kept in `values`. */
+export const isCodeTable = (table: CalcTableDefinition): boolean => table.codes !== undefined;
+
+export function tableRows(table: CalcTableDefinition): Record<string, string | number> {
+  return table.codes ?? table.values ?? {};
+}
+
+function withRows(table: CalcTableDefinition, rows: Record<string, string | number>): CalcTableDefinition {
+  return isCodeTable(table) ? { ...table, codes: rows as Record<string, string> } : { ...table, values: rows as Record<string, number> };
+}
+
+function editRows(
+  tables: CalcTables,
+  name: string,
+  edit: (rows: Record<string, string | number>) => Record<string, string | number>
+): CalcTables {
+  const table = tables[name];
+  return table ? { ...tables, [name]: withRows(table, edit(tableRows(table))) } : tables;
+}
+
 export const tableEdits = {
-  add(tables: CalcTables): { tables: CalcTables; name: string } {
-    const name = uniqueName('table', tables);
-    return { tables: { ...tables, [name]: { interpolate: 'linear', values: {} } }, name };
+  add(tables: CalcTables, kind: 'values' | 'codes' = 'values'): { tables: CalcTables; name: string } {
+    const name = uniqueName(kind === 'codes' ? 'codes' : 'table', tables);
+    const table: CalcTableDefinition = kind === 'codes' ? { codes: {} } : { interpolate: 'linear', values: {} };
+    return { tables: { ...tables, [name]: table }, name };
   },
 
   setInterpolate: (tables: CalcTables, name: string, interpolate: string): CalcTables => ({
@@ -115,24 +136,25 @@ export const tableEdits = {
     [name]: { ...tables[name], interpolate },
   }),
 
-  /** A new row, keyed with the first unused whole number from 0. */
+  /** A new row, keyed with the first unused whole number from 0: a number in a values table, blank text in a code table. */
   addRow(tables: CalcTables, name: string): CalcTables {
-    const table = tables[name] ?? { values: {} };
-    let suffix = 0;
-    while (String(suffix) in table.values) {
-      suffix += 1;
-    }
-    return { ...tables, [name]: { ...table, values: { ...table.values, [String(suffix)]: 0 } } };
+    const blank = tables[name] && isCodeTable(tables[name]) ? '' : 0;
+    return editRows(tables, name, (rows) => {
+      let suffix = 0;
+      while (String(suffix) in rows) {
+        suffix += 1;
+      }
+      return { ...rows, [String(suffix)]: blank };
+    });
   },
 
-  deleteRow: (tables: CalcTables, name: string, key: string): CalcTables =>
-    tables[name] ? { ...tables, [name]: { ...tables[name], values: omitKey(tables[name].values, key) } } : tables,
+  deleteRow: (tables: CalcTables, name: string, key: string): CalcTables => editRows(tables, name, (rows) => omitKey(rows, key)),
 
   renameRow: (tables: CalcTables, name: string, from: string, to: string): CalcTables =>
-    tables[name] ? { ...tables, [name]: { ...tables[name], values: renameKey(tables[name].values, from, to) } } : tables,
+    editRows(tables, name, (rows) => renameKey(rows, from, to)),
 
-  setRowValue: (tables: CalcTables, name: string, key: string, value: number): CalcTables =>
-    tables[name] ? { ...tables, [name]: { ...tables[name], values: { ...tables[name].values, [key]: value } } } : tables,
+  setRowValue: (tables: CalcTables, name: string, key: string, value: number | string): CalcTables =>
+    editRows(tables, name, (rows) => ({ ...rows, [key]: value })),
 };
 
 // ── series ──────────────────────────────────────────────────────────────────

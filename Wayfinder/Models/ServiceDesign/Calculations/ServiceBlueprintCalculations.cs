@@ -1,4 +1,6 @@
 
+using YamlDotNet.Serialization;
+
 namespace Wayfinder.Models.ServiceDesign.Calculations;
 
 /// <summary>
@@ -119,8 +121,16 @@ public sealed record ServiceBlueprintCalculationTable
     public string? Interpolate { get; init; }
 
     /// <summary>Key → value pairs. Keys are parsed as invariant decimals.</summary>
+    [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitEmptyCollections)]
     public IReadOnlyDictionary<string, decimal> Values { get; init; }
         = new Dictionary<string, decimal>();
+
+    /// <summary>
+    /// Code → text pairs, for translating codes: <c>lookup(table, 'M')</c> gives the text for code
+    /// <c>M</c>, matched exactly, and a code not in the table is an error. A table has either
+    /// <see cref="Values"/> or <see cref="Codes"/>, not both.
+    /// </summary>
+    public IReadOnlyDictionary<string, string>? Codes { get; init; }
 }
 
 /// <summary>
