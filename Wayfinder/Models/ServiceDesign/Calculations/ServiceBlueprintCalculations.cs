@@ -24,6 +24,21 @@ public sealed record ServiceBlueprintCalculationSet
 
     /// <summary>Named series — one row per integer step of the loop variable.</summary>
     public IReadOnlyDictionary<string, ServiceBlueprintCalculationSeries>? Series { get; init; }
+
+    /// <summary>
+    /// The function packs these calculations call, each at a major version. A pack function
+    /// (<c>uk.isNino</c>) can only be called when its pack is listed here, and saving the blueprint on
+    /// a host without that pack at that version fails validation.
+    /// </summary>
+    public IReadOnlyList<ServiceBlueprintCalculationRequirement>? Requires { get; init; }
+}
+
+/// <summary>One function pack a blueprint's calculations rely on: <c>{ pack: uk, version: 1 }</c>.</summary>
+public sealed record ServiceBlueprintCalculationRequirement
+{
+    public string Pack { get; init; } = "";
+
+    public int Version { get; init; }
 }
 
 /// <summary>A single calculated field.</summary>

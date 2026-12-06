@@ -33,6 +33,9 @@ import { lookupTable } from './wayfinder-calculation-tables.js';
 
 export { CalcDate, CalculationError, Dec, toScope };
 
+/** A function pack call: packs run only on the server, so a browser preview leaves its value to the server. */
+export class ServerOnlyFunctionError extends CalculationError {}
+
 /** Every function an expression can call, for editors that highlight or complete them. */
 export const functionNames = Object.freeze(['lookup', ...functions.keys()]);
 
@@ -298,7 +301,8 @@ function parseIdentifier(state, token) {
 }
 
 function parseCall(state, token) {
-  if (token.value.includes('.')) {
+  // A built-in name is bare; a pack function has exactly one dot (uk.isNino).
+  if (token.value.split('.').length > 2) {
     throw new CalculationError(`'${token.value}' is not a valid function name.`);
   }
 
@@ -458,6 +462,10 @@ function evaluateCall(node, scope, set, context) {
     }
 
     return lookupTable(node.args[0].path, args, set);
+  }
+
+  if (node.name.includes('.')) {
+    throw new ServerOnlyFunctionError(`${node.name}() comes from a function pack, which runs only on the server, in ${context}.`);
   }
 
   const fn = functions.get(node.name);

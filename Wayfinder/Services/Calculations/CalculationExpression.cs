@@ -327,7 +327,7 @@ public static class CalculationExpressionParser
             if (index + 1 < tokens.Count && tokens[index + 1] is { Kind: "op", Value: "(" })
             {
                 var name = token.Value;
-                if (name.Contains('.'))
+                if (!IsCallableName(name))
                 {
                     throw new CalculationException($"'{name}' is not a valid function name.");
                 }
@@ -380,4 +380,7 @@ public static class CalculationExpressionParser
 
     private static string? PeekIdentifier(List<Token> tokens, int index) =>
         index < tokens.Count && tokens[index].Kind == "identifier" ? tokens[index].Value : null;
+
+    /// <summary>A built-in function's name is bare (<c>round</c>); a pack function's has exactly one dot (<c>uk.isNino</c>).</summary>
+    private static bool IsCallableName(string name) => name.Count(c => c == '.') <= 1;
 }

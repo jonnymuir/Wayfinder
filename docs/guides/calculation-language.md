@@ -210,6 +210,47 @@ finishes in bounded memory.
 Calling an unknown function, or calling a known one with the wrong argument count,
 is a `CalculationException`, see [Errors](#errors).
 
+### Function packs
+
+A host can install **function packs**: functions for a particular domain, such as checks for
+one country's identifiers, that don't belong in the built-in set. A pack function always has a
+namespaced name, `pack.function`, so it can never collide with a built-in one:
+
+```yaml
+calculations:
+  requires:
+    - pack: uk
+      version: 1
+  fields:
+    ninoLooksValid:
+      expr: uk.isNino(nationalInsuranceNumber)
+```
+
+- A blueprint lists every pack it calls in `calculations.requires`, at a major version. Calling
+  a pack function whose pack isn't listed is an error, and saving a blueprint that requires a pack
+  the host doesn't have (or has at another version) fails validation with
+  `CALC_PACK_UNAVAILABLE`. Nothing in a blueprint can make the host load code.
+- The `service-blueprint-docs://calculation-functions` MCP resource lists every function on this
+  host, packs included, with what each does.
+- Packs run only on the server. A page whose calculations or `showWhen` call a pack function
+  can't update those values as the person types, so validation warns with
+  `CALC_SERVER_ONLY_FUNCTION`; the values appear when the person continues. The editor's preview
+  shows such a field as "worked out on the server".
+
+**For a host:** a pack implements `ICalculationFunctionPack` (a name, a major version and its
+functions); each function implements `ICalculationFunction`. A function gets the evaluated
+argument values (a `decimal`, `string`, `bool`, `DateOnly` or null) and nothing else, no scope,
+clock or I/O, and returns one of those. It reports bad input with a `CalculationException`; any
+other exception is turned into one naming the function, so a faulty pack fails one expression,
+never a request. Install packs with `services.AddCalculationFunctionPacks(new UkFunctionPack())`;
+the engine and the authoring service then share one `CalculationFunctionRegistry`. Outside DI,
+pass `CalculationFunctionRegistry.Create(packs)` to `new CalculationEvaluator(...)`.
+
+Test a pack with `CalculationPackConformance.Check(pack, fixturesJson)`, using fixtures in the
+same shape as `calculation-golden.json`. It returns every failure: a wrong result, a different
+result under another culture or when run in parallel, an exception that isn't a
+`CalculationException`, or a function with no fixture. Assert that the list is empty.
+
 ## Tables and `lookup()`
 
 ```yaml

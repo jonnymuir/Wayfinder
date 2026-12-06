@@ -43,7 +43,8 @@ public partial class ProcessManagerEngine : IProcessManager
         IEnumerable<ISupportSystemClient>? supportSystemClients = null,
         IBulkDatasetStore? bulkDatasetStore = null,
         IEnumerable<IRequestConcurrencyPolicy>? requestConcurrencyPolicies = null,
-        IAuditLogStore? auditLogStore = null)
+        IAuditLogStore? auditLogStore = null,
+        CalculationFunctionRegistry? calculationFunctions = null)
     {
         _logger = logger;
         _serviceInputsResolver = serviceInputsResolver;
@@ -60,7 +61,8 @@ public partial class ProcessManagerEngine : IProcessManager
             auditLogStore ?? new InMemoryAuditLogStore(),
             _registry);
 
-        var calculations = new StageCalculations(logger, _instances, ServiceInputsWithStoredValues);
+        var calculations = new StageCalculations(
+            logger, _instances, ServiceInputsWithStoredValues, calculationFunctions ?? CalculationFunctionRegistry.Core);
         var workItems = new WorkItemFinder(calculations);
         var renderer = new StageRenderer(sanitizer, calculations, logger);
         _outcomes = new SupportSystemOutcomes(_instances, clients, this, logger);

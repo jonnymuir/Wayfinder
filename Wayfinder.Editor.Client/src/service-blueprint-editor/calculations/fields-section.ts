@@ -179,7 +179,9 @@ export class FieldsSection {
               ? html`<span class="calc-preview calc-preview-ok" data-wayfinder-calc-field-preview>= ${result.display}</span>`
               : result?.status === 'error'
                 ? html`<span class="calc-preview calc-preview-error" data-wayfinder-calc-field-preview>${result.message}</span>`
-                : nothing
+                : result?.status === 'server'
+                  ? html`<span class="calc-preview" data-wayfinder-calc-field-preview>Worked out on the server (uses a function pack)</span>`
+                  : nothing
           }
         </div>
 
