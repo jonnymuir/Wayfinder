@@ -104,7 +104,8 @@ free, `ServiceBlueprint.ValidateSupportSystemActions()` (surfaced through
 - Every input the capability declares `Required` is bound in the action's own `params.inputs`
   (`SUPPORT_SYSTEM_ACTION_MISSING_REQUIRED_INPUT`), and every key in `params.inputs` actually
   names a declared input (`SUPPORT_SYSTEM_ACTION_UNKNOWN_INPUT`, catches a typo).
-- Each bound input's blueprint field key actually exists somewhere in the blueprint
+- Each bound input's blueprint field key is one a form captures or an action writes, such as
+  another support system's output or a bulk dataset's id
   (`SUPPORT_SYSTEM_ACTION_INPUT_UNKNOWN_FIELD`).
 - The carrying stage's own outgoing route triggers are all outcomes the capability can actually
   resolve to (`SUPPORT_SYSTEM_ACTION_ROUTE_TRIGGER_UNKNOWN_OUTCOME`), a route whose trigger isn't

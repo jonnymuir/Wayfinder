@@ -1,3 +1,4 @@
+using Wayfinder.Models.ServiceDesign.BulkData;
 using FluentAssertions;
 using Wayfinder.Models.ServiceDesign;
 using Wayfinder.Models.ServiceDesign.Components;
@@ -210,6 +211,37 @@ public class SupportSystemActionValidationTests
             }));
 
             blueprint.ValidateSupportSystemActions().Should().ContainSingle(d => d.Code == "SUPPORT_SYSTEM_ACTION_UNKNOWN_INPUT");
+        }
+        finally
+        {
+            SupportSystemRegistry.ResetForTests();
+        }
+    }
+
+    [Fact]
+    public void InputBoundToAFieldAnActionWrites_IsAccepted()
+    {
+        // A replay sends a support system the id of the bulk dataset a person corrected, which a
+        // bulk-dataset-ingest action wrote, not a form field.
+        SupportSystemRegistry.ResetForTests();
+        try
+        {
+            SupportSystemRegistry.Register(FixtureDescriptor());
+            var blueprint = MakeBlueprint(MakeAction(new Dictionary<string, object?>
+            {
+                ["supportSystemKey"] = SupportSystemKey,
+                ["capabilityKey"] = CapabilityKey,
+                ["inputs"] = new Dictionary<string, object?> { ["file"] = "riskAssessment", ["notes"] = "reviewDatasetId" },
+            }));
+            var ingest = new ActionDefinition
+            {
+                Type = BulkDataActionTypes.BulkDatasetIngest,
+                Timing = ActionTiming.OnEnter,
+                Parameters = new Dictionary<string, object?> { ["sourceFileField"] = "riskAssessment", ["datasetIdField"] = "reviewDatasetId" },
+            };
+            blueprint = blueprint with { Stages = [.. blueprint.Stages.Select(stage => stage.StageKey == "upload" ? stage with { Actions = [ingest] } : stage)] };
+
+            blueprint.ValidateSupportSystemActions().Should().BeEmpty();
         }
         finally
         {
