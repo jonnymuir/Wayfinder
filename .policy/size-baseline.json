@@ -45,7 +45,7 @@
     "Wayfinder.Engine.Journey/JourneyExtensions.cs": 76,
     "Wayfinder.Engine.Mcp/ServiceBlueprintAuthoringTools.cs": 62,
     "Wayfinder.Engine.Worklist/BulkDatasetReviewExtensions.cs": 155,
-    "Wayfinder.Engine.Worklist/WorklistExtensions.cs": 199,
+    "Wayfinder.Engine.Worklist/WorklistExtensions.cs": 159,
     "Wayfinder.Engine.Worklist/WorklistRenderer.cs": 168,
     "Wayfinder.ReferenceApp/Services/CustomComponents.cs": 96,
     "Wayfinder.ReferenceApp/Services/PageShell.cs": 66,

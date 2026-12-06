@@ -164,48 +164,8 @@ public static class WorklistExtensions
                 "text/html");
         });
 
-        group.MapPost("/{blueprintKey}/{instanceId}/advance", async (
-            string blueprintKey, string instanceId, HttpContext ctx,
-            IProcessManager engine, GovUkComponentRenderer renderer, IServiceRequestFileStorage fileStorage,
-            IOptions<WorklistOptions> optionsAccessor) =>
-        {
-            var options = optionsAccessor.Value;
-            var userId = options.ResolveUserId(ctx);
-            var tenantId = options.ResolveTenantId!(ctx);
-            var profile = options.ResolveAccessProfile!(ctx);
-            var current = engine.GetCurrent(blueprintKey, tenantId, userId, profile, instanceId);
-
-            var form = await ctx.Request.ReadFormAsync();
-            var antiforgeryToken = WayfinderAntiforgery.MintRequestVerificationToken(ctx);
-            var action = form["action"].ToString();
-            var stateVersion = int.TryParse(form["stateVersion"], out var version) ? version : current.StateVersion;
-            var fieldValues = GovUkStageJourney.CoerceFieldValues(form, current.Render);
-
-            var fileErrors = await StageFileUploads.ApplyFileUploadsAsync(form, current.Render, instanceId, fileStorage, fieldValues);
-            if (fileErrors.Count > 0)
-            {
-                return Results.Content(
-                    options.RenderPage!(options.ReviewPageTitle, renderer.RenderJourneyBody(current with { Problems = fileErrors }, $"{prefix}/{blueprintKey}/{instanceId}/advance", antiforgeryToken), ctx), "text/html");
-            }
-
-            var result = engine.Advance(instanceId, tenantId, userId, profile, action, stateVersion, fieldValues);
-
-            if (result.Problems.Count > 0 && result.Render is not null)
-            {
-                return Results.Content(
-                    options.RenderPage!(options.ReviewPageTitle, renderer.RenderJourneyBody(result, $"{prefix}/{blueprintKey}/{instanceId}/advance", antiforgeryToken), ctx), "text/html");
-            }
-
-            // PRG, but back to whichever place actually has the caseworker's next move: advancing
-            // to a non-terminal stage stays on the item page; advancing to a terminal decision or
-            // into a wait (defer) goes back to the queue.
-            var next = engine.GetCurrent(blueprintKey, tenantId, userId, profile, instanceId);
-            var hasMoreToDoHere = next.Render?.AvailableActions.Count > 0 || next.ResponseState == "defer";
-
-            return Results.Redirect(hasMoreToDoHere
-                ? $"{prefix}/{blueprintKey}/{instanceId}"
-                : prefix);
-        });
+        group.MapPost("/{blueprintKey}/{instanceId}/advance", (string blueprintKey, string instanceId, HttpContext ctx) =>
+            WorklistAdvance.HandleAsync(new WorklistItem(prefix, blueprintKey, instanceId), ctx));
 
         // A caseworker reviewing an application needs to actually open what was uploaded, not just
         // read its filename — see GovUkStageJourney.WithFileDownloadUrls, which already builds
