@@ -44,27 +44,25 @@ function sameActionSet(a, b) {
 // page render — a bulk-dataset correction/revert genuinely bumps the persisted state version via
 // IProcessManager.SyncBulkDatasetSyncState, exactly like a real Advance() would. Skipping this
 // isn't an option: the very next real submit on the page (Resubmit, Accept and finish, ...) would
-// post the now-stale version and get rejected with VERSION_MISMATCH — found live, a resubmit click
-// immediately after an unrelated correction failed this way before this existed. Runs on every
-// sync, independent of whether the visible button set below actually changes.
+// post the now-stale version and get rejected with VERSION_MISMATCH. Runs on every sync, whether or
+// not the visible button set below changes, and returns false for a stale (older) fragment.
 function syncStateVersion(actionBarFragmentEl) {
   const version = actionBarFragmentEl?.getAttribute('data-wayfinder-state-version');
   if (version === null || version === undefined) {
-    return;
+    return true;
   }
 
-  // Case-insensitive: GovUkComponentRenderer.RenderForm (Wayfinder.ReferenceApp,
-  // Wayfinder.Engine.Worklist) names this field "stateVersion", but Wayfinder.Umbraco's own
-  // StageFormTagHelper independently renders the exact same form and names it "StateVersion" —
-  // two genuinely different host-side implementations of the same optimistic-concurrency
-  // contract, sharing this one script. A plain [name="stateVersion"] selector only ever matches
-  // the first; on the second, this silently no-ops every time, so the very next resubmit or
-  // accept posts a stale version and gets rejected with VERSION_MISMATCH — found live, in a real
-  // Playwright walkthrough against a Wayfinder.Umbraco-hosted page.
+  // Case-insensitive: Wayfinder's own form names this field "stateVersion" and Wayfinder.Umbraco's
+  // names it "StateVersion"; matching only one silently left the other host posting a stale version.
+  // Row saves run concurrently and can respond out of order; an older one must never roll the version back.
   const stateVersionInput = document.querySelector('form input[name="stateVersion" i]');
+  if (stateVersionInput && Number(version) < Number(stateVersionInput.value)) {
+    return false;
+  }
   if (stateVersionInput) {
     stateVersionInput.value = version;
   }
+  return true;
 }
 
 // Applies the page's own action-bar fragment (see GovUkComponentRenderer.RenderActionButtons) just
@@ -98,7 +96,9 @@ function applyActionBarUpdate(html) {
     return;
   }
 
-  syncStateVersion(next);
+  if (!syncStateVersion(next)) {
+    return;
+  }
 
   const current = document.querySelector('[data-wayfinder-action-bar]');
   if (!current) {
