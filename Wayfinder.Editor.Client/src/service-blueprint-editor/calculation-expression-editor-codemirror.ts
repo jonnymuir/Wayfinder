@@ -37,7 +37,7 @@ import {
   type CompletionResult,
 } from '@codemirror/autocomplete';
 import { tryParseExpression } from './calculation-runtime.js';
-import { tokenize, type CalculationToken } from '../../../Wayfinder.Rendering.GovUk/wwwroot/js/wayfinder-calculations.js';
+import { functionNames, tokenize, type CalculationToken } from '../../../Wayfinder.Rendering.GovUk/wwwroot/js/wayfinder-calculations.js';
 
 /** One insertable reference — a field/table/series name plus the human label to show alongside it. */
 export interface ExpressionCompletionItem {
@@ -48,15 +48,15 @@ export interface ExpressionCompletionItem {
 }
 
 const KEYWORDS = new Set(['and', 'or', 'not', 'true', 'false']);
-const FUNCTIONS = new Set(['if', 'min', 'max', 'clamp', 'abs', 'floor', 'round', 'pow', 'lookup', 'matches']);
+const FUNCTIONS = new Set(functionNames);
 const PUNCTUATION = new Set(['(', ')', ',']);
 
 /**
  * The language's own vocabulary — operators, boolean literals, and every built-in function —
  * offered as completions alongside blueprint-specific fields/tables, so autocomplete covers the
- * whole grammar (docs/guides/calculation-language.md), not just reference lookup. Kept in step
- * with that doc's own Functions table and Grammar section by hand, same as FUNCTIONS/KEYWORDS
- * above already are for highlighting.
+ * whole grammar (docs/guides/calculation-language.md), not just reference lookup. Highlighting
+ * takes its function names from the runtime itself; these completions carry hand-written help, and
+ * calculation-expression-editor-codemirror.unit.test.ts fails if a runtime function has none.
  */
 const KEYWORD_COMPLETIONS: Completion[] = [
   { label: 'and', type: 'keyword', detail: 'a and b — logical AND, short-circuits' },
@@ -85,9 +85,37 @@ const FUNCTION_COMPLETIONS: Completion[] = [
     type: 'function',
     detail: 'regex predicate — true if pattern matches text',
   }),
+  snippetCompletion('trim(${text})', { label: 'trim', type: 'function', detail: 'remove surrounding spaces' }),
+  snippetCompletion('upper(${text})', { label: 'upper', type: 'function', detail: 'upper case, same on every machine' }),
+  snippetCompletion('lower(${text})', { label: 'lower', type: 'function', detail: 'lower case, same on every machine' }),
+  snippetCompletion('len(${text})', { label: 'len', type: 'function', detail: 'number of characters' }),
+  snippetCompletion('left(${text}, ${count})', { label: 'left', type: 'function', detail: 'first count characters' }),
+  snippetCompletion('right(${text}, ${count})', { label: 'right', type: 'function', detail: 'last count characters' }),
+  snippetCompletion('mid(${text}, ${start}, ${count})', {
+    label: 'mid',
+    type: 'function',
+    detail: 'count characters from start (1-based)',
+  }),
+  snippetCompletion('concat(${a}, ${b})', { label: 'concat', type: 'function', detail: 'join text, 2+ args' }),
+  snippetCompletion('replace(${text}, ${find}, ${with})', {
+    label: 'replace',
+    type: 'function',
+    detail: 'replace every occurrence of literal text',
+  }),
+  snippetCompletion('padLeft(${text}, ${width}, ${ch})', { label: 'padLeft', type: 'function', detail: 'pad to width with one character' }),
+  snippetCompletion('startsWith(${text}, ${prefix})', { label: 'startsWith', type: 'function', detail: 'true if text starts with prefix' }),
+  snippetCompletion('endsWith(${text}, ${suffix})', { label: 'endsWith', type: 'function', detail: 'true if text ends with suffix' }),
+  snippetCompletion('contains(${text}, ${part})', { label: 'contains', type: 'function', detail: 'true if text contains part' }),
+  snippetCompletion('isBlank(${value})', { label: 'isBlank', type: 'function', detail: 'true for nothing or only spaces' }),
+  snippetCompletion('coalesce(${a}, ${b})', { label: 'coalesce', type: 'function', detail: 'first argument that is not blank' }),
+  snippetCompletion('number(${text})', { label: 'number', type: 'function', detail: 'read text as a number, strictly' }),
+  snippetCompletion('text(${number}, ${places})', { label: 'text', type: 'function', detail: 'number as text with fixed decimal places' }),
 ];
 
 const LANGUAGE_COMPLETIONS: Completion[] = [...KEYWORD_COMPLETIONS, ...FUNCTION_COMPLETIONS];
+
+/** The function names autocomplete offers, so a test can check them against the runtime's own list. */
+export const functionCompletionLabels = (): string[] => FUNCTION_COMPLETIONS.map((completion) => completion.label);
 
 interface CalcTokenizerState {
   tokens: CalculationToken[] | null;

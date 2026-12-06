@@ -433,15 +433,4 @@ public sealed class CalculationEvaluator
 
         return Equals(left, right);
     }
-
-    private static int ToInteger(object? value, string context)
-    {
-        var number = ToDecimal(value, context);
-        if (number != Math.Floor(number))
-        {
-            throw new CalculationException($"Expected a whole number in {context}.");
-        }
-
-        return (int)number;
-    }
 }

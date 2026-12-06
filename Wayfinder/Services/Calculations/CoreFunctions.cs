@@ -76,11 +76,7 @@ internal static class CoreFunctions
 
     private static decimal Fold(CalculationArguments args, Func<decimal, decimal, decimal> combine)
     {
-        if (args.Count < 2)
-        {
-            throw new CalculationException($"{args.Function}() expects at least 2 arguments in {args.Context}.");
-        }
-
+        args.RequireAtLeast(2);
         var result = args.Number(0);
         for (var i = 1; i < args.Count; i++)
         {

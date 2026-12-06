@@ -25,111 +25,13 @@
  * both runtimes — wrap outputs that matter in round().
  */
 
-export class CalculationError extends Error {}
+import { CalculationError, Dec, toBool, toDec, toInteger } from './wayfinder-calculation-values.js';
+import { CalculationArguments, functions } from './wayfinder-calculation-functions.js';
 
-const SCALE = 12;
-const ONE = 10n ** BigInt(SCALE);
+export { CalculationError, Dec };
 
-/** Fixed-point decimal value: mantissa scaled by 10^12. */
-export class Dec {
-  constructor(mantissa) {
-    this.m = mantissa;
-  }
-
-  static fromString(text) {
-    const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(text.trim());
-    if (!match) {
-      throw new CalculationError(`Invalid number '${text}'.`);
-    }
-
-    const [, sign, whole, fraction = ''] = match;
-    const digits = fraction.length > SCALE ? fraction.slice(0, SCALE) : fraction.padEnd(SCALE, '0');
-    let mantissa = BigInt(whole) * ONE + BigInt(digits === '' ? 0 : digits);
-    if (fraction.length > SCALE && Number(fraction[SCALE]) >= 5) {
-      mantissa += 1n;
-    }
-
-    return new Dec(sign === '-' ? -mantissa : mantissa);
-  }
-
-  static fromNumber(value) {
-    if (!Number.isFinite(value)) {
-      throw new CalculationError(`Cannot convert ${value} to a decimal.`);
-    }
-
-    return Dec.fromString(value.toFixed(SCALE));
-  }
-
-  toNumber() {
-    return Number(this.m) / Number(ONE);
-  }
-
-  toString() {
-    const negative = this.m < 0n;
-    const abs = negative ? -this.m : this.m;
-    const whole = abs / ONE;
-    const fraction = (abs % ONE).toString().padStart(SCALE, '0').replace(/0+$/, '');
-    return `${negative ? '-' : ''}${whole}${fraction ? '.' + fraction : ''}`;
-  }
-
-  add(other) {
-    return new Dec(this.m + other.m);
-  }
-
-  sub(other) {
-    return new Dec(this.m - other.m);
-  }
-
-  mul(other) {
-    return new Dec(divRoundHalfAway(this.m * other.m, ONE));
-  }
-
-  div(other) {
-    if (other.m === 0n) {
-      throw new CalculationError('Division by zero.');
-    }
-
-    return new Dec(divRoundHalfAway(this.m * ONE, other.m));
-  }
-
-  neg() {
-    return new Dec(-this.m);
-  }
-
-  abs() {
-    return this.m < 0n ? this.neg() : this;
-  }
-
-  floor() {
-    const remainder = ((this.m % ONE) + ONE) % ONE;
-    return new Dec(this.m - remainder);
-  }
-
-  round(places) {
-    const factor = 10n ** BigInt(SCALE - places);
-    return new Dec(divRoundHalfAway(this.m, factor) * factor);
-  }
-
-  cmp(other) {
-    return this.m < other.m ? -1 : this.m > other.m ? 1 : 0;
-  }
-
-  eq(other) {
-    return this.m === other.m;
-  }
-}
-
-Dec.zero = new Dec(0n);
-
-function divRoundHalfAway(numerator, denominator) {
-  const negative = numerator < 0n !== denominator < 0n;
-  const n = numerator < 0n ? -numerator : numerator;
-  const d = denominator < 0n ? -denominator : denominator;
-  const quotient = n / d;
-  const remainder = n % d;
-  const rounded = remainder * 2n >= d ? quotient + 1n : quotient;
-  return negative ? -rounded : rounded;
-}
+/** Every function an expression can call, for editors that highlight or complete them. */
+export const functionNames = Object.freeze(['lookup', ...functions.keys()]);
 
 // ─── Parser ────────────────────────────────────────────────────────────────────
 //
@@ -591,95 +493,22 @@ function evaluateBinary(node, scope, set, context) {
 }
 
 function evaluateCall(node, scope, set, context) {
-  const arg = (i) => evaluateNode(node.args[i], scope, set, context);
-  const num = (i) => toDec(arg(i), context);
-  const requireArgs = (count) => {
-    if (node.args.length !== count) {
-      throw new CalculationError(`${node.name}() expects ${count} argument(s), got ${node.args.length}, in ${context}.`);
-    }
-  };
-
-  switch (node.name) {
-    case 'if':
-      requireArgs(3);
-      return toBool(arg(0), context) ? arg(1) : arg(2);
-
-    case 'min':
-    case 'max': {
-      if (node.args.length < 2) {
-        throw new CalculationError(`${node.name}() expects at least 2 arguments in ${context}.`);
-      }
-
-      let result = num(0);
-      for (let i = 1; i < node.args.length; i++) {
-        const next = num(i);
-        const takeNext = node.name === 'min' ? next.cmp(result) < 0 : next.cmp(result) > 0;
-        if (takeNext) result = next;
-      }
-
-      return result;
+  const args = new CalculationArguments(node.name, node.args.length, (i) => evaluateNode(node.args[i], scope, set, context), context);
+  if (node.name === 'lookup') {
+    args.requireCount(2);
+    if (node.args[0].kind !== 'identifier') {
+      throw new CalculationError(`lookup() requires a table name as its first argument in ${context}.`);
     }
 
-    case 'clamp': {
-      requireArgs(3);
-      const value = num(0);
-      const low = num(1);
-      const high = num(2);
-      return value.cmp(low) < 0 ? low : value.cmp(high) > 0 ? high : value;
-    }
-
-    case 'abs':
-      requireArgs(1);
-      return num(0).abs();
-
-    case 'floor':
-      requireArgs(1);
-      return num(0).floor();
-
-    case 'round': {
-      if (node.args.length !== 1 && node.args.length !== 2) {
-        throw new CalculationError(`round() expects 1 or 2 arguments in ${context}.`);
-      }
-
-      const places = node.args.length === 2 ? Number(num(1).toString()) : 0;
-      return num(0).round(places);
-    }
-
-    case 'pow':
-      requireArgs(2);
-      return Dec.fromNumber(Math.pow(num(0).toNumber(), num(1).toNumber()));
-
-    case 'lookup': {
-      requireArgs(2);
-      const tableRef = node.args[0];
-      if (tableRef.kind !== 'identifier') {
-        throw new CalculationError(`lookup() requires a table name as its first argument in ${context}.`);
-      }
-
-      return lookup(tableRef.path, num(1), set, context);
-    }
-
-    case 'matches': {
-      requireArgs(2);
-      const text = toStr(arg(0), context);
-      const pattern = toStr(arg(1), context);
-      // No evaluation timeout here (unlike the authoritative C# runtime's RegexPolicy.Timeout) —
-      // JS RegExp has no built-in cutoff. Harmless: this runtime is a non-authoritative preview
-      // accelerator only (see the calculation-language guide), so a pathological pattern is at
-      // worst a slow tab, never a trusted decision or a server-side hang.
-      let re;
-      try {
-        re = new RegExp(pattern);
-      } catch (ex) {
-        throw new CalculationError(`matches() has an invalid pattern '${pattern}' in ${context}: ${ex.message}`);
-      }
-
-      return re.test(text);
-    }
-
-    default:
-      throw new CalculationError(`Unknown function '${node.name}' in ${context}.`);
+    return lookup(node.args[0].path, args.number(1), set, context);
   }
+
+  const fn = functions.get(node.name);
+  if (!fn) {
+    throw new CalculationError(`Unknown function '${node.name}' in ${context}.`);
+  }
+
+  return fn(args);
 }
 
 function lookup(tableName, key, set, context) {
@@ -741,34 +570,4 @@ function valuesEqual(left, right) {
   }
 
   return left === right;
-}
-
-function toDec(value, context) {
-  if (value instanceof Dec) return value;
-  throw new CalculationError(
-    `Expected a number but got ${value === null || value === undefined ? 'nothing' : `'${value}'`} in ${context}.`,
-  );
-}
-
-function toBool(value, context) {
-  if (typeof value === 'boolean') return value;
-  throw new CalculationError(
-    `Expected true/false but got ${value === null || value === undefined ? 'nothing' : `'${value}'`} in ${context}.`,
-  );
-}
-
-function toStr(value, context) {
-  if (typeof value === 'string') return value;
-  throw new CalculationError(
-    `Expected a string but got ${value === null || value === undefined ? 'nothing' : `'${value}'`} in ${context}.`,
-  );
-}
-
-function toInteger(value, context) {
-  const dec = toDec(value, context);
-  if (!dec.eq(dec.floor())) {
-    throw new CalculationError(`Expected a whole number in ${context}.`);
-  }
-
-  return dec.toNumber();
 }

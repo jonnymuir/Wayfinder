@@ -27,5 +27,19 @@ internal static class CalculationValues
         _ => throw new CalculationException($"Expected a string but got {Describe(value)} in {context}.")
     };
 
+    /// <summary>A number that must be whole and fit an <see cref="int"/>, such as a count or a position.</summary>
+    public static int ToInteger(object? value, string context)
+    {
+        var number = ToDecimal(value, context);
+        if (!IsWholeInt(number))
+        {
+            throw new CalculationException($"Expected a whole number in {context}.");
+        }
+
+        return (int)number;
+    }
+
+    private static bool IsWholeInt(decimal number) => number == Math.Floor(number) && number is >= int.MinValue and <= int.MaxValue;
+
     private static string Describe(object? value) => value is null ? "nothing" : $"'{value}'";
 }

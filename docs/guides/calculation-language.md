@@ -11,7 +11,8 @@ if you're unsure whether something is legal syntax, that file is the ground trut
 - **C#** (`Wayfinder/Services/Calculations`), authoritative. The engine only ever persists or
   branches on what this runtime computes; nothing a client claims to have calculated is ever
   trusted for a real decision.
-- **JavaScript** (`Wayfinder.Rendering.GovUk/wwwroot/js/wayfinder-calculations.js`, shipped as
+- **JavaScript** (`Wayfinder.Rendering.GovUk/wwwroot/js/wayfinder-calculations.js`, which imports
+  its values and functions from the `wayfinder-calculation-*.js` modules beside it, shipped as
   this package's own static web asset at `/_content/Wayfinder.Rendering.GovUk/js/`), for a host
   that wants the same expressions re-evaluated client-side between form submits (instant
   `showWhen`/chart updates with no round-trip). Plain ES module, no build step, no framework
@@ -157,6 +158,30 @@ between runtimes or feed into a currency display, wrap it in `round()`.
 | `pow` | `pow(x, y)` | `x` raised to the power `y`. Round-trips through `double`, see [Numeric semantics](#numeric-semantics). |
 | `lookup` | `lookup(tableName, key)` | Looks up `key` in a `tables` entry. The first argument must be a bare table name, not an expression. See [Tables and `lookup()`](#tables-and-lookup). |
 | `matches` | `matches(text, pattern)` | Regex predicate, `true` if `pattern` matches anywhere in `text`, `false` otherwise. Both arguments must be strings. `pattern` is always author-supplied (blueprint content, never end-user input), so there's no injection surface from a submission; a pathological pattern is bounded by a 100ms timeout in the authoritative C# runtime and fails the expression (`CalculationException`) rather than hanging. The JS preview runtime has no such timeout, harmless there, since (as above) it's never trusted for a real decision, only re-verified server-side on submit. An invalid pattern is also a `CalculationException`. |
+
+### Text functions
+
+| Function | Signature | Behaviour |
+|---|---|---|
+| `trim` | `trim(text)` | Removes Unicode White_Space from both ends, including a non-breaking space. |
+| `upper` / `lower` | `upper(text)` | Culture-invariant, one character to one character: `upper('i')` is `I` on every machine, and `upper('straße')` is `STRAßE`. |
+| `len` | `len(text)` | The number of characters, counted as UTF-16 code units (an emoji counts as 2). |
+| `left` / `right` | `left(text, count)` | The first or last `count` characters. A count past either end clamps. |
+| `mid` | `mid(text, start, count)` | Up to `count` characters from the 1-based `start`, as in a spreadsheet. Positions past either end clamp. |
+| `concat` | `concat(a, b, ...)` (2+ args) | Joins text. Every argument must already be text: `+` stays numeric, so `concat('M', 1)` is an error; use `text()` to turn a number into text. |
+| `replace` | `replace(text, find, with)` | Replaces every occurrence of literal text (not a pattern), left to right. `find` may not be empty. |
+| `padLeft` | `padLeft(text, width, ch)` | Pads on the left to `width` with the single character `ch`, for fixed-width codes. Longer text is unchanged. |
+| `startsWith` / `endsWith` / `contains` | `contains(text, part)` | Case-sensitive, ordinal tests. |
+| `isBlank` | `isBlank(value)` | `true` for nothing, or text that is empty or only White_Space. A number or boolean is never blank. A name that does not exist is still an error, so a misspelt name never reads as blank. |
+| `coalesce` | `coalesce(a, b, ...)` (2+ args) | The first argument that is not blank, evaluating no further. Nothing if all are blank. |
+| `number` | `number(text)` | Reads digits with an optional `-` and decimal point, nothing else: `number('1,000')`, `number(' 5')` and `number('1e3')` are errors. |
+| `text` | `text(number, places)` | The number with exactly `places` decimal places (0 to 12), rounded away from zero: `text(1234.5, 2)` is `'1234.50'`. |
+
+Text functions behave the same in both runtimes and on every machine: no culture is used, and
+comparisons are ordinal. Positions count UTF-16 code units, which both runtimes share, so a
+position can fall between the two halves of an emoji. No function may produce text longer than
+100,000 characters; the limit is checked before the text is built, so an expression always
+finishes in bounded memory.
 
 Calling an unknown function, or calling a known one with the wrong argument count,
 is a `CalculationException`, see [Errors](#errors).
