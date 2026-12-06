@@ -1,9 +1,21 @@
 import { html } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import { type CalcTableDefinition, type CalcTables, changedName, omitKey, renameKey, tableEdits } from './calculation-edits.js';
+import {
+  type CalcTableDefinition,
+  type CalcTables,
+  changedName,
+  isCodeTable,
+  omitKey,
+  renameKey,
+  tableEdits,
+  tableRows,
+} from './calculation-edits.js';
 import type { CalculationsContext } from './calculations-context.js';
 
-/** The "Tables" section: lookup tables of key → number, interpolated linearly or as steps. */
+/**
+ * The "Tables" section: lookup tables of key → number, interpolated linearly or as steps, and code
+ * tables that translate a code to text, matched exactly.
+ */
 export class TablesSection {
   constructor(private readonly _context: CalculationsContext) {}
 
@@ -15,8 +27,8 @@ export class TablesSection {
     this._context.updateCalculations({ ...this._context.calculations, tables });
   }
 
-  private _add() {
-    const { tables, name } = tableEdits.add(this._tables);
+  private _add(kind: 'values' | 'codes') {
+    const { tables, name } = tableEdits.add(this._tables, kind);
     this._update(tables);
     this._context.announce(`${name} added.`);
   }
@@ -55,7 +67,8 @@ export class TablesSection {
           )}
         </ul>
 
-        <button type="button" class="secondary-button" @click=${() => this._add()}>+ Add table</button>
+        <button type="button" class="secondary-button" @click=${() => this._add('values')}>+ Add table</button>
+        <button type="button" class="secondary-button" @click=${() => this._add('codes')}>+ Add code table</button>
       </details>
     `;
   }
@@ -69,6 +82,28 @@ export class TablesSection {
             <input class="field-control" .value=${name} @change=${(event: Event) => this._rename(name, (event.currentTarget as HTMLInputElement).value)} />
           </label>
 
+          ${isCodeTable(table) ? html`<span class="field-block field-label">Codes, matched exactly</span>` : this._renderInterpolate(name, table)}
+
+          <button type="button" class="icon-button danger-button" aria-label="Delete table ${name}" @click=${() => this._delete(name)}>Delete</button>
+        </div>
+
+        <table class="calc-table-values">
+          <thead><tr><th scope="col">${isCodeTable(table) ? 'Code' : 'Key'}</th><th scope="col">${isCodeTable(table) ? 'Text' : 'Value'}</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody>
+            ${repeat(
+              Object.entries(tableRows(table)),
+              ([key]) => key,
+              ([key, value]) => this._renderRow(name, key, value)
+            )}
+          </tbody>
+        </table>
+        <button type="button" class="secondary-button" @click=${() => this._update(tableEdits.addRow(this._tables, name))}>+ Add row</button>
+      </li>
+    `;
+  }
+
+  private _renderInterpolate(name: string, table: CalcTableDefinition) {
+    return html`
           <label class="field-block">
             <span class="field-label">Interpolate</span>
             <select
@@ -80,26 +115,11 @@ export class TablesSection {
               <option value="step">Step</option>
             </select>
           </label>
-
-          <button type="button" class="icon-button danger-button" aria-label="Delete table ${name}" @click=${() => this._delete(name)}>Delete</button>
-        </div>
-
-        <table class="calc-table-values">
-          <thead><tr><th scope="col">Key</th><th scope="col">Value</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
-          <tbody>
-            ${repeat(
-              Object.entries(table.values),
-              ([key]) => key,
-              ([key, value]) => this._renderRow(name, key, value)
-            )}
-          </tbody>
-        </table>
-        <button type="button" class="secondary-button" @click=${() => this._update(tableEdits.addRow(this._tables, name))}>+ Add row</button>
-      </li>
     `;
   }
 
-  private _renderRow(table: string, key: string, value: number) {
+  private _renderRow(table: string, key: string, value: string | number) {
+    const isText = typeof value === 'string';
     return html`
       <tr>
         <td>
@@ -112,11 +132,14 @@ export class TablesSection {
         </td>
         <td>
           <input
-            type="number"
+            type=${isText ? 'text' : 'number'}
             class="field-control"
             .value=${String(value)}
-            aria-label="Value for key ${key} in table ${table}"
-            @change=${(event: Event) => this._update(tableEdits.setRowValue(this._tables, table, key, Number((event.currentTarget as HTMLInputElement).value)))}
+            aria-label="${isText ? 'Text' : 'Value'} for key ${key} in table ${table}"
+            @change=${(event: Event) => {
+              const typed = (event.currentTarget as HTMLInputElement).value;
+              this._update(tableEdits.setRowValue(this._tables, table, key, isText ? typed : Number(typed)));
+            }}
           />
         </td>
         <td>

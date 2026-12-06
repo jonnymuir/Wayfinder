@@ -68,7 +68,7 @@ export function run(): number {
   check('a new table starts linear and empty', JSON.stringify(tableEdits.add({}).tables.table1) === '{"interpolate":"linear","values":{}}');
   check(
     'a new table row takes the first unused whole number',
-    Object.keys(tableEdits.addRow({ t: { values: { '0': 1, '1': 2 } } }, 't').t.values).join() === '0,1,2'
+    Object.keys(tableEdits.addRow({ t: { values: { '0': 1, '1': 2 } } }, 't').t.values!).join() === '0,1,2'
   );
   check(
     'renaming a table row keeps its value and position',

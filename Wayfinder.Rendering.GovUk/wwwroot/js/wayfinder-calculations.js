@@ -457,7 +457,7 @@ function evaluateCall(node, scope, set, context) {
       throw new CalculationError(`lookup() requires a table name as its first argument in ${context}.`);
     }
 
-    return lookupTable(node.args[0].path, args.number(1), set, context);
+    return lookupTable(node.args[0].path, args, set);
   }
 
   const fn = functions.get(node.name);

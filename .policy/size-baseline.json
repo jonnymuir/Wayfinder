@@ -2,7 +2,6 @@
   "files": {
     "Wayfinder/Models/ServiceDesign/Components/BuiltInComponentDescriptors.cs": 447,
     "Wayfinder/Models/ServiceDesign/ServiceRequestResponseEnvelope.cs": 419,
-    "Wayfinder/Services/Calculations/CalculationEvaluator.cs": 436,
     "Wayfinder.Editor.Client/src/service-blueprint-editor/component-property-editor.ts": 534,
     "Wayfinder.Editor.Client/src/service-blueprint-editor/graph/service-blueprint-graph-layout.ts": 827,
     "Wayfinder.Editor.Client/src/service-blueprint-editor/service-blueprint-validation.ts": 804,

@@ -555,7 +555,8 @@ export interface ServiceBlueprintCalculationSet {
 
 export interface ServiceBlueprintCalculationTable {
   interpolate?: string;
-  values: Record<string, number>;
+  values?: Record<string, number>;
+  codes?: Record<string, string>;
 }
 
 export interface ServiceBlueprintDiagnostic {
@@ -734,7 +735,7 @@ export const yamlShapes: Record<string, YamlShape> = {
   ServiceBlueprintCalculationFieldShape: { keys: ['valueKind', 'default', 'shape'], nested: {}, maps: { shape: 'ServiceBlueprintCalculationFieldShape' } },
   ServiceBlueprintCalculationSeries: { keys: ['over', 'from', 'to', 'values'], nested: {}, maps: {} },
   ServiceBlueprintCalculationSet: { keys: ['tables', 'fields', 'series'], nested: {}, maps: { tables: 'ServiceBlueprintCalculationTable', fields: 'ServiceBlueprintCalculationField', series: 'ServiceBlueprintCalculationSeries' } },
-  ServiceBlueprintCalculationTable: { keys: ['interpolate', 'values'], nested: {}, maps: {} },
+  ServiceBlueprintCalculationTable: { keys: ['interpolate', 'values', 'codes'], nested: {}, maps: {} },
   ServiceBlueprintGatewayDefinition: { keys: ['key', 'displayName', 'description', 'gatewayType', 'queueKey', 'actor', 'waitingContent', 'waitingPace', 'waitingExpectedSeconds', 'waitingPollIntervalMs', 'waitingIcon', 'waitingAllowDefer', 'waitingDeferMessage', 'icon', 'roleGates', 'routes', 'requiredIncomingQueues'], nested: { routes: 'ServiceBlueprintRouteDefinition' }, maps: {} },
   ServiceBlueprintLayoutDefinition: { keys: ['nodes', 'routes'], nested: {}, maps: { nodes: 'NodePosition', routes: 'NodePosition' } },
   ServiceBlueprintRouteDefinition: { keys: ['id', 'target', 'trigger', 'label', 'style', 'requiresRole', 'showWhen', 'actions'], nested: { actions: 'ActionDefinition' }, maps: {} },

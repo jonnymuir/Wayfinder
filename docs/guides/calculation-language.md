@@ -234,6 +234,28 @@ tables:
   value at `75`.
 - An unknown table name, or an empty table, is a `CalculationException`.
 
+### Code tables
+
+A table of `codes` translates a code to text, for the codes another system sends:
+
+```yaml
+tables:
+  memberStatus:
+    codes:
+      A: Active
+      D: Deferred
+      P: Pensioner
+```
+
+- `lookup(memberStatus, 'D')` gives `'Deferred'`. The key must be text, and it is
+  matched exactly, case and all.
+- A code that is not in the table is a `CalculationException`, never a blank, so an
+  unexpected code can't slip through. Use `coalesce` or `if` around it only when a
+  missing code really should have a fallback.
+- The result is text. When a code stands for a number, read it with `number()`.
+- A table has either `values` or `codes`, not both. The editor's Calculations tab adds
+  either kind.
+
 ## Series
 
 ```yaml
