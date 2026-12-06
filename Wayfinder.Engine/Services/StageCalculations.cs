@@ -63,7 +63,9 @@ internal sealed partial class StageCalculations(
             // Last computed result is kept on the instance so a composed caller (e.g. the
             // simulation runner, which builds this engine rather than subclassing it) can
             // read raw calculated values without duplicating evaluation itself.
-            instances.Save(instance with { LastCalculationResult = result }, instance.UserId);
+            // Only if nothing has saved the request since this copy was loaded: an unconditional save here
+            // rolled a newer request back to this copy whenever another request saved in between.
+            instances.TrySaveIfVersionMatches(instance with { LastCalculationResult = result }, instance.UserId, instance.StateVersion, auditEvent: null);
 
             return new CalculationRenderContext(definition.Calculations, fullScope, result, display);
         }
