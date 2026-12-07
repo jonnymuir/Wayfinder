@@ -17,11 +17,11 @@ internal static class BuiltInFunctions
     /// <summary><c>lookup</c> reads the scope's tables, so the evaluator runs it itself; it has no <see cref="BuiltInFunction.Invoke"/>.</summary>
     public static IReadOnlyList<BuiltInFunction> All { get; } =
     [
-        new("lookup", ["table", "key"], 2, 2, "The value for a key in a table of values or codes; the table is a bare name.", null),
-        new("if", ["condition", "then", "else"], 3, 3, "One of two values; only the branch taken is evaluated.", CoreFunctions.If),
+        new("lookup", ["tableName", "key"], 2, 2, "The value for a key in a table of values or codes; the table is a bare name.", null),
+        new("if", ["cond", "then", "else"], 3, 3, "One of two values; only the branch taken is evaluated.", CoreFunctions.If),
         new("min", ["a", "b"], 2, null, "The smallest of two or more numbers.", CoreFunctions.Min),
         new("max", ["a", "b"], 2, null, "The largest of two or more numbers.", CoreFunctions.Max),
-        new("clamp", ["value", "low", "high"], 3, 3, "A number held between a low and a high bound.", CoreFunctions.Clamp),
+        new("clamp", ["value", "lo", "hi"], 3, 3, "A number held between lo and hi.", CoreFunctions.Clamp),
         new("abs", ["x"], 1, 1, "A number without its sign.", CoreFunctions.Abs),
         new("floor", ["x"], 1, 1, "A number rounded down, towards negative infinity.", CoreFunctions.Floor),
         new("round", ["x", "places"], 1, 2, "A number rounded to whole numbers, or to some decimal places; halves round away from zero.", CoreFunctions.Round),
@@ -36,7 +36,7 @@ internal static class BuiltInFunctions
         new("mid", ["text", "start", "count"], 3, 3, "count characters of some text from start, counting from 1.", TextFunctions.Mid),
         new("concat", ["a", "b"], 2, null, "Two or more values joined as text.", TextFunctions.Concat),
         new("replace", ["text", "find", "with"], 3, 3, "Text with every occurrence of some literal text replaced.", TextFunctions.Replace),
-        new("padLeft", ["text", "width", "character"], 3, 3, "Text padded on the left to a width with one character.", TextFunctions.PadLeft),
+        new("padLeft", ["text", "width", "ch"], 3, 3, "Text padded on the left to a width with one character.", TextFunctions.PadLeft),
         new("startsWith", ["text", "prefix"], 2, 2, "True when the text starts with the prefix.", TextFunctions.StartsWith),
         new("endsWith", ["text", "suffix"], 2, 2, "True when the text ends with the suffix.", TextFunctions.EndsWith),
         new("contains", ["text", "part"], 2, 2, "True when the text contains the part.", TextFunctions.Contains),

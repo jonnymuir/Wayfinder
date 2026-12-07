@@ -790,7 +790,7 @@ export const calculationFunctions: readonly CalculationFunctionDescriptor[] = [
     "maxArguments": 2,
     "description": "The value for a key in a table of values or codes; the table is a bare name.",
     "parameters": [
-      "table",
+      "tableName",
       "key"
     ]
   },
@@ -800,7 +800,7 @@ export const calculationFunctions: readonly CalculationFunctionDescriptor[] = [
     "maxArguments": 3,
     "description": "One of two values; only the branch taken is evaluated.",
     "parameters": [
-      "condition",
+      "cond",
       "then",
       "else"
     ]
@@ -827,11 +827,11 @@ export const calculationFunctions: readonly CalculationFunctionDescriptor[] = [
     "name": "clamp",
     "minArguments": 3,
     "maxArguments": 3,
-    "description": "A number held between a low and a high bound.",
+    "description": "A number held between lo and hi.",
     "parameters": [
       "value",
-      "low",
-      "high"
+      "lo",
+      "hi"
     ]
   },
   {
@@ -977,7 +977,7 @@ export const calculationFunctions: readonly CalculationFunctionDescriptor[] = [
     "parameters": [
       "text",
       "width",
-      "character"
+      "ch"
     ]
   },
   {
