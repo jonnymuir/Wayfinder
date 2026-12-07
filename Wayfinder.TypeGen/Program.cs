@@ -6,6 +6,7 @@ using Wayfinder.Engine.Services;
 using Wayfinder.Models.ServiceDesign;
 using Wayfinder.Models.ServiceDesign.Components;
 using Wayfinder.Models.ServiceDesign.SupportSystems;
+using Wayfinder.Services.Calculations;
 using Wayfinder.TypeGen;
 
 // Generates the editor's TypeScript model from the C# model it edits, so the two cannot drift.
@@ -31,7 +32,13 @@ var generated = new TypeScriptEmitter()
         typeof(SupportSystemDescriptor),
         typeof(ServiceBlueprintValidationOutcome),
         typeof(ServiceBlueprintSaveOutcome),
-        typeof(DesignNote))
+        typeof(DesignNote),
+        typeof(CalculationFunctionDescriptor))
+    .Constant(
+        "calculationFunctions",
+        "readonly CalculationFunctionDescriptor[]",
+        "Every built-in calculation function, from Wayfinder.Calculations' own catalog: the editor's completions and help.",
+        JsonSerializer.Serialize(CalculationFunctionRegistry.Core.Catalog(), new JsonSerializerOptions(apiJson) { WriteIndented = true }))
     .Render();
 
 if (mode == "write")

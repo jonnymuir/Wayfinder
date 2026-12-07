@@ -48,16 +48,15 @@ public sealed partial class CalculationFunctionRegistry
     /// <summary>Every function an expression can call on this host, built-in ones first, then each pack's in order.</summary>
     public IReadOnlyList<CalculationFunctionDescriptor> Catalog() =>
     [
-        new("lookup", null, null, 2, 2, "Looks up a key in a table of values or codes."),
-        .. CoreFunctionNames.Select(name => new CalculationFunctionDescriptor(name, null, null, null, null, "Built in; see the calculation language guide.")),
+        .. BuiltInFunctions.All.Select(function => new CalculationFunctionDescriptor(
+            function.Name, null, null, function.MinArguments, function.MaxArguments, function.Description, function.Parameters)),
         .. _packs.Values.OrderBy(pack => pack.Name, StringComparer.Ordinal).SelectMany(pack => pack.Functions.Select(function =>
-            new CalculationFunctionDescriptor($"{pack.Name}.{function.Name}", pack.Name, pack.Version, function.MinArguments, function.MaxArguments, function.Description))),
+            new CalculationFunctionDescriptor(
+                $"{pack.Name}.{function.Name}", pack.Name, pack.Version, function.MinArguments, function.MaxArguments, function.Description, function.Parameters))),
     ];
 
-    internal static IEnumerable<string> CoreFunctionNames => BuiltIns.Keys;
-
     internal static bool TryGetCore(string name, [MaybeNullWhen(false)] out Func<CalculationArguments, object?> function) =>
-        BuiltIns.TryGetValue(name, out function);
+        BuiltInFunctions.Runnable.TryGetValue(name, out function);
 
     internal bool TryGetPackFunction(string name, [MaybeNullWhen(false)] out ICalculationFunction function) =>
         _packFunctions.TryGetValue(name, out function);
@@ -85,46 +84,4 @@ public sealed partial class CalculationFunctionRegistry
 
     [GeneratedRegex("^[A-Za-z][A-Za-z0-9]*$", RegexOptions.CultureInvariant)]
     private static partial Regex Identifier();
-
-    private static readonly FrozenDictionary<string, Func<CalculationArguments, object?>> BuiltIns =
-        new Dictionary<string, Func<CalculationArguments, object?>>(StringComparer.Ordinal)
-        {
-            ["if"] = CoreFunctions.If,
-            ["min"] = CoreFunctions.Min,
-            ["max"] = CoreFunctions.Max,
-            ["clamp"] = CoreFunctions.Clamp,
-            ["abs"] = CoreFunctions.Abs,
-            ["floor"] = CoreFunctions.Floor,
-            ["round"] = CoreFunctions.Round,
-            ["pow"] = CoreFunctions.Pow,
-            ["matches"] = CoreFunctions.Matches,
-            ["trim"] = TextFunctions.Trim,
-            ["upper"] = TextFunctions.Upper,
-            ["lower"] = TextFunctions.Lower,
-            ["len"] = TextFunctions.Len,
-            ["left"] = TextFunctions.Left,
-            ["right"] = TextFunctions.Right,
-            ["mid"] = TextFunctions.Mid,
-            ["concat"] = TextFunctions.Concat,
-            ["replace"] = TextFunctions.Replace,
-            ["padLeft"] = TextFunctions.PadLeft,
-            ["startsWith"] = TextFunctions.StartsWith,
-            ["endsWith"] = TextFunctions.EndsWith,
-            ["contains"] = TextFunctions.Contains,
-            ["isBlank"] = TextFunctions.IsBlank,
-            ["coalesce"] = TextFunctions.Coalesce,
-            ["number"] = TextFunctions.Number,
-            ["text"] = TextFunctions.Text,
-            ["date"] = DateFunctions.Date,
-            ["parseDate"] = DateFunctions.ParseDate,
-            ["year"] = DateFunctions.Year,
-            ["month"] = DateFunctions.Month,
-            ["day"] = DateFunctions.Day,
-            ["addDays"] = DateFunctions.AddDays,
-            ["addMonths"] = DateFunctions.AddMonths,
-            ["addYears"] = DateFunctions.AddYears,
-            ["daysBetween"] = DateFunctions.DaysBetween,
-            ["wholeMonthsBetween"] = DateFunctions.WholeMonthsBetween,
-            ["wholeYearsBetween"] = DateFunctions.WholeYearsBetween,
-        }.ToFrozenDictionary(StringComparer.Ordinal);
 }

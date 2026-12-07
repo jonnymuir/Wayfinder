@@ -35,6 +35,9 @@ public interface ICalculationFunction
     /// <summary>What it does, for validation messages, the function catalog and authoring agents.</summary>
     string Description { get; }
 
+    /// <summary>A name for each argument, in order, for editors and agents; empty when the pack gives none.</summary>
+    IReadOnlyList<string> Parameters => [];
+
     object? Invoke(IReadOnlyList<object?> arguments);
 }
 
@@ -42,4 +45,7 @@ public interface ICalculationFunction
 /// <param name="Name">The name to call it by: <c>round</c>, or <c>uk.isNino</c> for a pack function.</param>
 /// <param name="Pack">The pack it comes from, or null for a built-in function.</param>
 /// <param name="PackVersion">The pack's major version, or null for a built-in function.</param>
-public sealed record CalculationFunctionDescriptor(string Name, string? Pack, int? PackVersion, int? MinArguments, int? MaxArguments, string Description);
+/// <param name="MaxArguments">The most arguments it takes, or null when it takes any number.</param>
+/// <param name="Parameters">A name for each argument, in order; the first <paramref name="MinArguments"/> are required.</param>
+public sealed record CalculationFunctionDescriptor(
+    string Name, string? Pack, int? PackVersion, int MinArguments, int? MaxArguments, string Description, IReadOnlyList<string> Parameters);

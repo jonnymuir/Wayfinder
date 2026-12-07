@@ -20,6 +20,16 @@ export interface ActionDefinition {
 export const actionTimingValues = ['onEnter', 'onExit', 'onTransition'] as const;
 export type ActionTiming = (typeof actionTimingValues)[number];
 
+export interface CalculationFunctionDescriptor {
+  name: string;
+  pack?: string;
+  packVersion?: number;
+  minArguments: number;
+  maxArguments?: number;
+  description: string;
+  parameters: string[];
+}
+
 export interface ChartBand {
   key: string;
   label: string;
@@ -771,3 +781,378 @@ export interface YamlShape {
   nested: Record<string, string>;
   maps: Record<string, string>;
 }
+
+/** Every built-in calculation function, from Wayfinder.Calculations' own catalog: the editor's completions and help. */
+export const calculationFunctions: readonly CalculationFunctionDescriptor[] = [
+  {
+    "name": "lookup",
+    "minArguments": 2,
+    "maxArguments": 2,
+    "description": "The value for a key in a table of values or codes; the table is a bare name.",
+    "parameters": [
+      "tableName",
+      "key"
+    ]
+  },
+  {
+    "name": "if",
+    "minArguments": 3,
+    "maxArguments": 3,
+    "description": "One of two values; only the branch taken is evaluated.",
+    "parameters": [
+      "cond",
+      "then",
+      "else"
+    ]
+  },
+  {
+    "name": "min",
+    "minArguments": 2,
+    "description": "The smallest of two or more numbers.",
+    "parameters": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "max",
+    "minArguments": 2,
+    "description": "The largest of two or more numbers.",
+    "parameters": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "clamp",
+    "minArguments": 3,
+    "maxArguments": 3,
+    "description": "A number held between lo and hi.",
+    "parameters": [
+      "value",
+      "lo",
+      "hi"
+    ]
+  },
+  {
+    "name": "abs",
+    "minArguments": 1,
+    "maxArguments": 1,
+    "description": "A number without its sign.",
+    "parameters": [
+      "x"
+    ]
+  },
+  {
+    "name": "floor",
+    "minArguments": 1,
+    "maxArguments": 1,
+    "description": "A number rounded down, towards negative infinity.",
+    "parameters": [
+      "x"
+    ]
+  },
+  {
+    "name": "round",
+    "minArguments": 1,
+    "maxArguments": 2,
+    "description": "A number rounded to whole numbers, or to some decimal places; halves round away from zero.",
+    "parameters": [
+      "x",
+      "places"
+    ]
+  },
+  {
+    "name": "pow",
+    "minArguments": 2,
+    "maxArguments": 2,
+    "description": "x raised to the power y.",
+    "parameters": [
+      "x",
+      "y"
+    ]
+  },
+  {
+    "name": "matches",
+    "minArguments": 2,
+    "maxArguments": 2,
+    "description": "True when a regular expression matches the text.",
+    "parameters": [
+      "text",
+      "pattern"
+    ]
+  },
+  {
+    "name": "trim",
+    "minArguments": 1,
+    "maxArguments": 1,
+    "description": "Text without its surrounding spaces.",
+    "parameters": [
+      "text"
+    ]
+  },
+  {
+    "name": "upper",
+    "minArguments": 1,
+    "maxArguments": 1,
+    "description": "Text in upper case, the same on every machine.",
+    "parameters": [
+      "text"
+    ]
+  },
+  {
+    "name": "lower",
+    "minArguments": 1,
+    "maxArguments": 1,
+    "description": "Text in lower case, the same on every machine.",
+    "parameters": [
+      "text"
+    ]
+  },
+  {
+    "name": "len",
+    "minArguments": 1,
+    "maxArguments": 1,
+    "description": "The number of characters in some text.",
+    "parameters": [
+      "text"
+    ]
+  },
+  {
+    "name": "left",
+    "minArguments": 2,
+    "maxArguments": 2,
+    "description": "The first count characters of some text.",
+    "parameters": [
+      "text",
+      "count"
+    ]
+  },
+  {
+    "name": "right",
+    "minArguments": 2,
+    "maxArguments": 2,
+    "description": "The last count characters of some text.",
+    "parameters": [
+      "text",
+      "count"
+    ]
+  },
+  {
+    "name": "mid",
+    "minArguments": 3,
+    "maxArguments": 3,
+    "description": "count characters of some text from start, counting from 1.",
+    "parameters": [
+      "text",
+      "start",
+      "count"
+    ]
+  },
+  {
+    "name": "concat",
+    "minArguments": 2,
+    "description": "Two or more values joined as text.",
+    "parameters": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "replace",
+    "minArguments": 3,
+    "maxArguments": 3,
+    "description": "Text with every occurrence of some literal text replaced.",
+    "parameters": [
+      "text",
+      "find",
+      "with"
+    ]
+  },
+  {
+    "name": "padLeft",
+    "minArguments": 3,
+    "maxArguments": 3,
+    "description": "Text padded on the left to a width with one character.",
+    "parameters": [
+      "text",
+      "width",
+      "ch"
+    ]
+  },
+  {
+    "name": "startsWith",
+    "minArguments": 2,
+    "maxArguments": 2,
+    "description": "True when the text starts with the prefix.",
+    "parameters": [
+      "text",
+      "prefix"
+    ]
+  },
+  {
+    "name": "endsWith",
+    "minArguments": 2,
+    "maxArguments": 2,
+    "description": "True when the text ends with the suffix.",
+    "parameters": [
+      "text",
+      "suffix"
+    ]
+  },
+  {
+    "name": "contains",
+    "minArguments": 2,
+    "maxArguments": 2,
+    "description": "True when the text contains the part.",
+    "parameters": [
+      "text",
+      "part"
+    ]
+  },
+  {
+    "name": "isBlank",
+    "minArguments": 1,
+    "maxArguments": 1,
+    "description": "True for nothing, or text of only spaces.",
+    "parameters": [
+      "value"
+    ]
+  },
+  {
+    "name": "coalesce",
+    "minArguments": 2,
+    "description": "The first of two or more values that is not blank.",
+    "parameters": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "number",
+    "minArguments": 1,
+    "maxArguments": 1,
+    "description": "Text read as a number, strictly; anything else is an error.",
+    "parameters": [
+      "text"
+    ]
+  },
+  {
+    "name": "text",
+    "minArguments": 2,
+    "maxArguments": 2,
+    "description": "A number as text with a fixed number of decimal places.",
+    "parameters": [
+      "number",
+      "places"
+    ]
+  },
+  {
+    "name": "date",
+    "minArguments": 3,
+    "maxArguments": 3,
+    "description": "A date; an impossible one is an error.",
+    "parameters": [
+      "year",
+      "month",
+      "day"
+    ]
+  },
+  {
+    "name": "parseDate",
+    "minArguments": 2,
+    "maxArguments": 2,
+    "description": "Text read as a date in one exact format, such as dd/MM/yyyy.",
+    "parameters": [
+      "text",
+      "format"
+    ]
+  },
+  {
+    "name": "year",
+    "minArguments": 1,
+    "maxArguments": 1,
+    "description": "The year of a date.",
+    "parameters": [
+      "date"
+    ]
+  },
+  {
+    "name": "month",
+    "minArguments": 1,
+    "maxArguments": 1,
+    "description": "The month of a date, 1 to 12.",
+    "parameters": [
+      "date"
+    ]
+  },
+  {
+    "name": "day",
+    "minArguments": 1,
+    "maxArguments": 1,
+    "description": "The day of the month of a date.",
+    "parameters": [
+      "date"
+    ]
+  },
+  {
+    "name": "addDays",
+    "minArguments": 2,
+    "maxArguments": 2,
+    "description": "A date some days later, or earlier for a negative number.",
+    "parameters": [
+      "date",
+      "days"
+    ]
+  },
+  {
+    "name": "addMonths",
+    "minArguments": 2,
+    "maxArguments": 2,
+    "description": "A date some months later; the end of a month stays within the month.",
+    "parameters": [
+      "date",
+      "months"
+    ]
+  },
+  {
+    "name": "addYears",
+    "minArguments": 2,
+    "maxArguments": 2,
+    "description": "A date some years later; 29 February becomes 28 February.",
+    "parameters": [
+      "date",
+      "years"
+    ]
+  },
+  {
+    "name": "daysBetween",
+    "minArguments": 2,
+    "maxArguments": 2,
+    "description": "The days from one date to another, negative when the second is earlier.",
+    "parameters": [
+      "from",
+      "to"
+    ]
+  },
+  {
+    "name": "wholeMonthsBetween",
+    "minArguments": 2,
+    "maxArguments": 2,
+    "description": "The complete months between two dates.",
+    "parameters": [
+      "from",
+      "to"
+    ]
+  },
+  {
+    "name": "wholeYearsBetween",
+    "minArguments": 2,
+    "maxArguments": 2,
+    "description": "The complete years between two dates, such as an age.",
+    "parameters": [
+      "from",
+      "to"
+    ]
+  }
+];

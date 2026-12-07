@@ -18,6 +18,7 @@ public sealed class TypeScriptEmitter
     private readonly Queue<(Type Type, WireContract Contract)> _pending = new();
     private readonly SortedDictionary<string, string> _keyOrders = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, string> _discriminators = new(StringComparer.Ordinal);
+    private readonly List<string> _constants = [];
 
     public TypeScriptEmitter Add(WireContract contract, params Type[] roots)
     {
@@ -31,6 +32,13 @@ public sealed class TypeScriptEmitter
             Declare(next.Type, next.Contract);
         }
 
+        return this;
+    }
+
+    /// <summary>Adds an exported constant holding data from the C# side, written as JSON, which is valid TypeScript.</summary>
+    public TypeScriptEmitter Constant(string name, string type, string summary, string json)
+    {
+        _constants.Add($"\n/** {summary} */\nexport const {name}: {type} = {json.ReplaceLineEndings("\n")};\n");
         return this;
     }
 
@@ -53,6 +61,7 @@ public sealed class TypeScriptEmitter
             output.Append("};\n\nexport interface YamlShape {\n  keys: readonly string[];\n  nested: Record<string, string>;\n  maps: Record<string, string>;\n}\n");
         }
 
+        output.Append(string.Concat(_constants));
         return output.ToString();
     }
 
