@@ -9,6 +9,14 @@ version.
 Releases up to and including v0.19.0 are listed on
 [GitHub Releases](https://github.com/jonnymuir/Wayfinder/releases).
 
+## [0.31.1] - 2026-12-07
+
+### Fixed
+
+- An expression ending in an open call, such as `round(`, threw `ArgumentOutOfRangeException` instead
+  of the parse error `Missing ')' for function 'round'`, so a host checking expressions as they are
+  typed saw an unexpected exception.
+
 ## [0.31.0] - 2026-12-07
 
 Also releases `Wayfinder.Editor` 0.14.0.
