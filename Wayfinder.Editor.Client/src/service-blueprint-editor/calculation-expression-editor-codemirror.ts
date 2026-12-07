@@ -37,6 +37,7 @@ import {
   type CompletionResult,
 } from '@codemirror/autocomplete';
 import { tryParseExpression } from './calculation-runtime.js';
+import { calculationFunctions } from './generated/wayfinder-model.js';
 import { functionNames, tokenize, type CalculationToken } from '../../../Wayfinder.Rendering.GovUk/wwwroot/js/wayfinder-calculations.js';
 
 /** One insertable reference — a field/table/series name plus the human label to show alongside it. */
@@ -55,8 +56,9 @@ const PUNCTUATION = new Set(['(', ')', ',']);
  * The language's own vocabulary — operators, boolean literals, and every built-in function —
  * offered as completions alongside blueprint-specific fields/tables, so autocomplete covers the
  * whole grammar (docs/guides/calculation-language.md), not just reference lookup. Highlighting
- * takes its function names from the runtime itself; these completions carry hand-written help, and
- * calculation-expression-editor-codemirror.unit.test.ts fails if a runtime function has none.
+ * takes its function names from the runtime itself; completions and their help come from the C#
+ * catalog (Wayfinder.Calculations, generated into wayfinder-model.ts), and
+ * calculation-expression-editor-codemirror.unit.test.ts fails if the two runtimes disagree.
  */
 const KEYWORD_COMPLETIONS: Completion[] = [
   { label: 'and', type: 'keyword', detail: 'a and b — logical AND, short-circuits' },
@@ -66,86 +68,15 @@ const KEYWORD_COMPLETIONS: Completion[] = [
   { label: 'false', type: 'constant', detail: 'boolean literal' },
 ];
 
-const FUNCTION_COMPLETIONS: Completion[] = [
-  snippetCompletion('if(${cond}, ${then}, ${else})', { label: 'if', type: 'function', detail: 'ternary — cond must be boolean' }),
-  snippetCompletion('min(${a}, ${b})', { label: 'min', type: 'function', detail: 'numeric min, 2+ args' }),
-  snippetCompletion('max(${a}, ${b})', { label: 'max', type: 'function', detail: 'numeric max, 2+ args' }),
-  snippetCompletion('clamp(${value}, ${lo}, ${hi})', { label: 'clamp', type: 'function', detail: 'min(max(value, lo), hi)' }),
-  snippetCompletion('abs(${x})', { label: 'abs', type: 'function', detail: 'absolute value' }),
-  snippetCompletion('floor(${x})', { label: 'floor', type: 'function', detail: 'round toward negative infinity' }),
-  snippetCompletion('round(${x})', { label: 'round', type: 'function', detail: 'round(x) or round(x, places) — away from zero' }),
-  snippetCompletion('pow(${x}, ${y})', { label: 'pow', type: 'function', detail: 'x raised to the power y' }),
-  snippetCompletion('lookup(${tableName}, ${key})', {
-    label: 'lookup',
-    type: 'function',
-    detail: 'table lookup — tableName is a bare name',
-  }),
-  snippetCompletion('matches(${text}, ${pattern})', {
-    label: 'matches',
-    type: 'function',
-    detail: 'regex predicate — true if pattern matches text',
-  }),
-  snippetCompletion('trim(${text})', { label: 'trim', type: 'function', detail: 'remove surrounding spaces' }),
-  snippetCompletion('upper(${text})', { label: 'upper', type: 'function', detail: 'upper case, same on every machine' }),
-  snippetCompletion('lower(${text})', { label: 'lower', type: 'function', detail: 'lower case, same on every machine' }),
-  snippetCompletion('len(${text})', { label: 'len', type: 'function', detail: 'number of characters' }),
-  snippetCompletion('left(${text}, ${count})', { label: 'left', type: 'function', detail: 'first count characters' }),
-  snippetCompletion('right(${text}, ${count})', { label: 'right', type: 'function', detail: 'last count characters' }),
-  snippetCompletion('mid(${text}, ${start}, ${count})', {
-    label: 'mid',
-    type: 'function',
-    detail: 'count characters from start (1-based)',
-  }),
-  snippetCompletion('concat(${a}, ${b})', { label: 'concat', type: 'function', detail: 'join text, 2+ args' }),
-  snippetCompletion('replace(${text}, ${find}, ${with})', {
-    label: 'replace',
-    type: 'function',
-    detail: 'replace every occurrence of literal text',
-  }),
-  snippetCompletion('padLeft(${text}, ${width}, ${ch})', { label: 'padLeft', type: 'function', detail: 'pad to width with one character' }),
-  snippetCompletion('startsWith(${text}, ${prefix})', { label: 'startsWith', type: 'function', detail: 'true if text starts with prefix' }),
-  snippetCompletion('endsWith(${text}, ${suffix})', { label: 'endsWith', type: 'function', detail: 'true if text ends with suffix' }),
-  snippetCompletion('contains(${text}, ${part})', { label: 'contains', type: 'function', detail: 'true if text contains part' }),
-  snippetCompletion('isBlank(${value})', { label: 'isBlank', type: 'function', detail: 'true for nothing or only spaces' }),
-  snippetCompletion('coalesce(${a}, ${b})', { label: 'coalesce', type: 'function', detail: 'first argument that is not blank' }),
-  snippetCompletion('number(${text})', { label: 'number', type: 'function', detail: 'read text as a number, strictly' }),
-  snippetCompletion('text(${number}, ${places})', { label: 'text', type: 'function', detail: 'number as text with fixed decimal places' }),
-  snippetCompletion('date(${year}, ${month}, ${day})', {
-    label: 'date',
-    type: 'function',
-    detail: 'a date; an impossible one is an error',
-  }),
-  snippetCompletion('parseDate(${text}, ${format})', {
-    label: 'parseDate',
-    type: 'function',
-    detail: 'read text as a date in one exact format, e.g. dd/MM/yyyy',
-  }),
-  snippetCompletion('year(${date})', { label: 'year', type: 'function', detail: 'the year of a date' }),
-  snippetCompletion('month(${date})', { label: 'month', type: 'function', detail: 'the month of a date, 1 to 12' }),
-  snippetCompletion('day(${date})', { label: 'day', type: 'function', detail: 'the day of the month' }),
-  snippetCompletion('addDays(${date}, ${days})', { label: 'addDays', type: 'function', detail: 'a date some days later (or earlier)' }),
-  snippetCompletion('addMonths(${date}, ${months})', {
-    label: 'addMonths',
-    type: 'function',
-    detail: 'a date some months later; month ends clamp',
-  }),
-  snippetCompletion('addYears(${date}, ${years})', {
-    label: 'addYears',
-    type: 'function',
-    detail: 'a date some years later; 29 Feb becomes 28 Feb',
-  }),
-  snippetCompletion('daysBetween(${from}, ${to})', { label: 'daysBetween', type: 'function', detail: 'days from one date to another' }),
-  snippetCompletion('wholeMonthsBetween(${from}, ${to})', {
-    label: 'wholeMonthsBetween',
-    type: 'function',
-    detail: 'complete months between two dates',
-  }),
-  snippetCompletion('wholeYearsBetween(${from}, ${to})', {
-    label: 'wholeYearsBetween',
-    type: 'function',
-    detail: 'complete years between two dates, e.g. an age',
-  }),
-];
+/** A function's snippet fills in its required arguments, named, for the author to tab through. */
+const functionSnippet = (fn: (typeof calculationFunctions)[number]): string => {
+  const required = fn.parameters.slice(0, fn.minArguments).map((parameter) => `\${${parameter}}`);
+  return `${fn.name}(${required.join(', ')})`;
+};
+
+const FUNCTION_COMPLETIONS: Completion[] = calculationFunctions.map((fn) =>
+  snippetCompletion(functionSnippet(fn), { label: fn.name, type: 'function', detail: fn.description })
+);
 
 const LANGUAGE_COMPLETIONS: Completion[] = [...KEYWORD_COMPLETIONS, ...FUNCTION_COMPLETIONS];
 

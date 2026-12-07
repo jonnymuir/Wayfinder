@@ -26,6 +26,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="../docs/guides/calculation-language.md" LogicalName="Wayfinder.Calculations.calculation-language.md" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" />
     <None Include="../assets/icon-wayfinder.png" Pack="true" PackagePath="assets/" />
     <None Include="../LICENSE" Pack="true" PackagePath="/" />

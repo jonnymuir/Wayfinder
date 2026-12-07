@@ -232,15 +232,20 @@ calculations:
   a pack function whose pack isn't listed is an error, and saving a blueprint that requires a pack
   the host doesn't have (or has at another version) fails validation with
   `CALC_PACK_UNAVAILABLE`. Nothing in a blueprint can make the host load code.
-- The `service-blueprint-docs://calculation-functions` MCP resource lists every function on this
-  host, packs included, with what each does.
+- `CalculationFunctionRegistry.Catalog()` lists every function on this host, built-in and pack,
+  with a name for each argument, how many it takes and what it does. The editor's completions come
+  from it (generated into its TypeScript model by `Wayfinder.TypeGen`), and the
+  `service-blueprint-docs://calculation-functions` MCP resource serves it to agents.
+- This guide ships inside `Wayfinder.Calculations` as `CalculationLanguageGuide.Markdown`, so a host
+  can give it to an agent or a person without a link to follow.
 - Packs run only on the server. A page whose calculations or `showWhen` call a pack function
   can't update those values as the person types, so validation warns with
   `CALC_SERVER_ONLY_FUNCTION`; the values appear when the person continues. The editor's preview
   shows such a field as "worked out on the server".
 
 **For a host:** a pack implements `ICalculationFunctionPack` (a name, a major version and its
-functions); each function implements `ICalculationFunction`. A function gets the evaluated
+functions); each function implements `ICalculationFunction`, and may name its arguments with
+`Parameters` for editors and agents. A function gets the evaluated
 argument values (a `decimal`, `string`, `bool`, `DateOnly` or null) and nothing else, no scope,
 clock or I/O, and returns one of those. It reports bad input with a `CalculationException`; any
 other exception is turned into one naming the function, so a faulty pack fails one expression,
