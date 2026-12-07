@@ -8,7 +8,7 @@
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <PackageId>Wayfinder.Calculations</PackageId>
     <Title>Wayfinder Calculations</Title>
-    <Version>0.29.4</Version>
+    <Version>0.30.0</Version>
     <Authors>Jonny Muir</Authors>
     <Company>Wayfinder</Company>
     <Description>The Wayfinder calculation language on its own: a total, side-effect-free expression language with decimal arithmetic, text and date functions, code tables and function packs, and its evaluator. Used by Wayfinder service blueprints and by Wayfinder Exchange. Zero framework dependency.</Description>
