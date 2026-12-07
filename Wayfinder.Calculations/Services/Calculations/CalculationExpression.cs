@@ -285,6 +285,38 @@ public static class CalculationExpressionParser
         return ParsePrimary(tokens, ref index);
     }
 
+    /// <summary>A call, <c>name(a, b)</c>, starting at its name; a call left open is a parse error wherever it ends.</summary>
+    private static CalcNode.FunctionCall ParseCall(List<Token> tokens, ref int index)
+    {
+        var name = tokens[index].Value;
+        if (!IsCallableName(name))
+        {
+            throw new CalculationException($"'{name}' is not a valid function name.");
+        }
+
+        index += 2;
+        var args = new List<CalcNode>();
+        var closed = index < tokens.Count && tokens[index] is { Kind: "op", Value: ")" };
+        while (!closed && index < tokens.Count)
+        {
+            args.Add(ParseOr(tokens, ref index));
+            if (index >= tokens.Count || tokens[index] is not { Kind: "op", Value: "," })
+            {
+                break;
+            }
+
+            index++;
+        }
+
+        if (index >= tokens.Count || tokens[index] is not { Kind: "op", Value: ")" })
+        {
+            throw new CalculationException($"Missing ')' for function '{name}'.");
+        }
+
+        index++;
+        return new CalcNode.FunctionCall(name, args);
+    }
+
     private static CalcNode ParsePrimary(List<Token> tokens, ref int index)
     {
         if (index >= tokens.Count)
@@ -326,36 +358,7 @@ public static class CalculationExpressionParser
             // Function call?
             if (index + 1 < tokens.Count && tokens[index + 1] is { Kind: "op", Value: "(" })
             {
-                var name = token.Value;
-                if (!IsCallableName(name))
-                {
-                    throw new CalculationException($"'{name}' is not a valid function name.");
-                }
-
-                index += 2;
-                var args = new List<CalcNode>();
-                if (!(tokens[index] is { Kind: "op", Value: ")" }))
-                {
-                    while (true)
-                    {
-                        args.Add(ParseOr(tokens, ref index));
-                        if (index < tokens.Count && tokens[index] is { Kind: "op", Value: "," })
-                        {
-                            index++;
-                            continue;
-                        }
-
-                        break;
-                    }
-                }
-
-                if (index >= tokens.Count || tokens[index] is not { Kind: "op", Value: ")" })
-                {
-                    throw new CalculationException($"Missing ')' for function '{name}'.");
-                }
-
-                index++;
-                return new CalcNode.FunctionCall(name, args);
+                return ParseCall(tokens, ref index);
             }
 
             index++;
