@@ -3,8 +3,9 @@
 The service blueprint editor ships as a Lit-based bundle, built in two forms
 from the same `src/index.ts` public entry (`vite.service-blueprint-editor.config.ts`),
 both landing in `Wayfinder.Editor`'s NuGet package as static web assets under
-`wwwroot/dist/`, there is no separate npm package to install. Only three
-custom elements are considered **public API**. Everything else in this folder
+`wwwroot/dist/`, there is no separate npm package to install. A third bundle,
+`wayfinder-expression-editor.js`, carries the calculation expression editor on
+its own. Only four custom elements are considered **public API**. Everything else in this folder
 is composition detail and is marked `@internal` in its source, Razor authors
 and host applications should not depend on it, and breaking changes there will
 not bump a contract.
@@ -13,6 +14,7 @@ not bump a contract.
 | ----------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `service-blueprint-editor.js` | `service-blueprint-editor.html` | Standalone host page. A host with no backoffice serves this directly (see `Wayfinder.ReferenceApp` and the Storybook harness).                                                                                                                   |
 | `wayfinder-elements.js`       | `src/index.ts`                  | Bare ES module, no HTML wrapper, registers the same three custom elements for a host that embeds them into its own page, e.g. loaded by URL from an Umbraco backoffice extension manifest the same way Umbraco loads any other extension bundle. |
+| `wayfinder-expression-editor.js` | `src/expression-editor.ts`   | Bare ES module registering only `<wayfinder-calculation-expression-editor>`, for a host whose people write calculation expressions without the blueprint editor, e.g. Wayfinder Exchange's mapping workbench (`/_content/Wayfinder.Editor/dist/wayfinder-expression-editor.js`). One self-contained file, CodeMirror included, so a host can serve or embed it by its fixed name. |
 
 Both bundles are fully self-contained (React, Lit, and `@xyflow/react` ship
 bundled in) since there's no host-side bundler to dedupe against, a browser
@@ -35,8 +37,10 @@ loading a URL, not a `node_modules` resolution.
 | `<wayfinder-service-blueprint-editor>`       | Full authoring surface: graph + inspector + outline + validation + dialogs.                                      | yes          |
 | `<wayfinder-service-blueprint-editor-shell>` | Host harness, serviceBlueprint picker, API base wiring, URL sync. Mounts `<wayfinder-service-blueprint-editor>`. | yes          |
 | `<wayfinder-service-blueprint-graph>`        | Vertical-queues graph. Authoring (default) or **read-only viewer** when `read-only` is set.                      | yes          |
+| `<wayfinder-calculation-expression-editor>`  | One calculation expression (`value`, `label-text`, `read-only`): highlighting, an error mark at the exact character, completions for the language's functions and keywords plus the host's own `completions` (`{ name, detail }[]`), and an `expression-input` event (`{ value }`) on every change. | `wayfinder-expression-editor.js` |
 
-All three are registered as `customElements` when either bundle loads.
+The first three are registered as `customElements` when either of the first two bundles loads; the
+expression editor is registered by its own bundle, and used inside the blueprint editor too.
 
 `<wayfinder-service-blueprint-graph>` is a Lit wrapper around a lazily-loaded
 [React Flow](https://reactflow.dev) canvas (`graph/` module): the wrapper owns
@@ -248,6 +252,7 @@ Built artefacts land in `Wayfinder.Editor/wwwroot/dist/`, packaged into the
 - `service-blueprint-editor.js`, Lit bundle that registers the three public elements, for the standalone host page.
 - `service-blueprint-editor.html`, the standalone host page (`Wayfinder.ReferenceApp` serves it).
 - `wayfinder-elements.js`, bare ES module registering the same three elements, for embedding into a host's own page (e.g. an Umbraco backoffice extension manifest).
+- `wayfinder-expression-editor.js`, bare ES module registering `<wayfinder-calculation-expression-editor>` alone.
 
 Build with `npm run build` from `Wayfinder.Editor.Client/`.
 

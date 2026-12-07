@@ -5,7 +5,7 @@ import type { ExpressionCompletionItem } from './calculation-expression-editor-c
 export type { ExpressionCompletionItem };
 
 /**
- * @internal A single calculation-language expression field — the syntax-highlighted,
+ * Public element (see README.md): a single calculation-language expression field — the syntax-highlighted,
  * inline-diagnostic CodeMirror editor used throughout the Calculations tab (a field's own
  * expression, a series' from/to/values, a stage validation's when/rule). Loads CodeMirror 6
  * lazily on first connection, same as <wayfinder-definition-editor>, so authors who never open a
@@ -24,6 +24,9 @@ export type { ExpressionCompletionItem };
  * overflowed past its column and visually collided with the picker sitting next to it.
  * Autocomplete needs no extra layout space — it opens as a tooltip at the cursor — so it scales
  * the same way regardless of expression length or how many references a blueprint has.
+ *
+ * Also shipped on its own as wayfinder-expression-editor.js (src/expression-editor.ts), for a host
+ * outside the blueprint editor, such as Wayfinder Exchange's mapping workbench.
  *
  * Output event: `expression-input` { value: string } — fires after every user-visible change.
  * The host owns debounce/commit-point handling (blur/change), matching every other field in
