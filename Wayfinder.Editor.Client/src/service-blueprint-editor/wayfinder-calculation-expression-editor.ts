@@ -28,6 +28,9 @@ export type { ExpressionCompletionItem };
  * Also shipped on its own as wayfinder-expression-editor.js (src/expression-editor.ts), for a host
  * outside the blueprint editor, such as Wayfinder Exchange's mapping workbench.
  *
+ * Styling: the hint under the box is exposed as `::part(hint)`, so a host showing many expressions,
+ * such as a table of them, can show it only on the one being edited.
+ *
  * Output event: `expression-input` { value: string } — fires after every user-visible change.
  * The host owns debounce/commit-point handling (blur/change), matching every other field in
  * this properties panel.
@@ -126,7 +129,7 @@ export class WayfinderCalculationExpressionEditorElement extends LitElement {
           ? html`<p class="load-error" role="alert">Couldn't load the expression editor: ${this._loadError}</p>`
           : !this._ready
             ? html`<p class="loading" role="status">Loading…</p>`
-            : html`<p class="hint">Start typing, or press Ctrl+Space, for fields, functions, and keywords.</p>`
+            : html`<p class="hint" part="hint">Start typing, or press Ctrl+Space, for fields, functions, and keywords.</p>`
       }
     `;
   }

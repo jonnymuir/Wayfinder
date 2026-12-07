@@ -17,6 +17,10 @@ test.beforeEach(async ({ page }) => {
       await route.fulfill({
         contentType: 'text/html',
         body: `<!doctype html><title>Host</title>
+          <style>
+            wayfinder-calculation-expression-editor::part(hint) { display: none; }
+            wayfinder-calculation-expression-editor:focus-within::part(hint) { display: block; }
+          </style>
           <wayfinder-calculation-expression-editor label-text="What fills postcode"></wayfinder-calculation-expression-editor>
           <script type="module">
             import { WayfinderCalculationExpressionEditorElement } from '/dist/wayfinder-expression-editor.js';
@@ -63,6 +67,14 @@ test('it completes the host fields and the language functions, and reports each 
   await tooltip.getByRole('option', { name: /^postcode/ }).click();
   await expect(input).toHaveText('upper(postcode)');
   expect(await page.evaluate(() => (window as unknown as { lastValue: string }).lastValue)).toBe('upper(postcode)');
+});
+
+test('a host can show the hint only on the expression being edited, through ::part(hint)', async ({ page }) => {
+  const hint = page.getByText('Start typing, or press Ctrl+Space, for fields, functions, and keywords.');
+  await expect(page.getByRole('textbox', { name: 'What fills postcode' })).toBeVisible();
+  await expect(hint).toBeHidden();
+  await page.getByRole('textbox', { name: 'What fills postcode' }).click();
+  await expect(hint).toBeVisible();
 });
 
 test('it marks the exact character where an expression stops making sense', async ({ page }) => {
