@@ -334,7 +334,7 @@ public static class CalculationExpressionParser
 
                 index += 2;
                 var args = new List<CalcNode>();
-                if (!(tokens[index] is { Kind: "op", Value: ")" }))
+                if (index < tokens.Count && tokens[index] is not { Kind: "op", Value: ")" })
                 {
                     while (true)
                     {

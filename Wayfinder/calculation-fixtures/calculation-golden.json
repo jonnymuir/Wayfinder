@@ -9,6 +9,9 @@
     { "name": "double unary minus", "expr": "--3", "expect": "3" },
     { "name": "subtraction chains left-associative", "expr": "10 - 3 - 2", "expect": "5" },
     { "name": "division by zero is an error", "expr": "1 / 0", "expectError": true },
+    { "name": "a call left open at the end is an error", "expr": "round(", "expectError": true },
+    { "name": "a call left open after an argument is an error", "expr": "round(1", "expectError": true },
+    { "name": "a call left open after a comma is an error", "expr": "round(1,", "expectError": true },
 
     { "name": "comparison less-than", "expr": "3 < 4", "expect": true },
     { "name": "comparison greater-equal", "expr": "4 >= 4", "expect": true },
