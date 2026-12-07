@@ -52,13 +52,15 @@ test('it completes the host fields and the language functions, and reports each 
   await page.keyboard.type('upp');
   const tooltip = page.locator('.cm-tooltip-autocomplete');
   await expect(tooltip.getByText('Text in upper case, the same on every machine.')).toBeVisible();
-  await page.keyboard.press('Enter');
+  // Click the option rather than press Enter, which can race CodeMirror's own debounce (see the
+  // reference app's fixtures.ts).
+  await tooltip.getByRole('option', { name: /^upper/ }).click();
   await expect(input).toHaveText('upper(text)');
 
   // The snippet leaves its argument selected, so typing replaces it.
   await page.keyboard.type('post');
   await expect(tooltip.getByText('addresses.csv: Postcode')).toBeVisible();
-  await page.keyboard.press('Enter');
+  await tooltip.getByRole('option', { name: /^postcode/ }).click();
   await expect(input).toHaveText('upper(postcode)');
   expect(await page.evaluate(() => (window as unknown as { lastValue: string }).lastValue)).toBe('upper(postcode)');
 });
