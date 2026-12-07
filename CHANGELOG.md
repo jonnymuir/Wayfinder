@@ -9,6 +9,20 @@ version.
 Releases up to and including v0.19.0 are listed on
 [GitHub Releases](https://github.com/jonnymuir/Wayfinder/releases).
 
+## [0.30.0] - 2026-12-07
+
+### Added
+
+- `Wayfinder.Calculations`: the calculation language as a package of its own (parser, evaluator,
+  text and date functions, code tables, function packs and their conformance kit), for tools that use
+  it outside service design, such as Wayfinder Exchange. It releases in lockstep with `Wayfinder`.
+
+### Changed
+
+- `Wayfinder` now depends on `Wayfinder.Calculations` for the language. Namespaces and behaviour are
+  unchanged, so code using it compiles as before; the service-blueprint glue (`CalculationScopeBuilder`,
+  value kinds) stays in `Wayfinder`.
+
 ## [0.29.4] - 2026-12-06
 
 ### Fixed
