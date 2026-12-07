@@ -14,5 +14,6 @@
   <Project Path="SafetyNetUnderwriting/SafetyNetUnderwriting.csproj" />
   <Project Path="Wayfinder.Tests/Wayfinder.Tests.csproj" />
   <Project Path="Wayfinder.TypeGen/Wayfinder.TypeGen.csproj" />
+  <Project Path="Wayfinder.Calculations/Wayfinder.Calculations.csproj" />
   <Project Path="Wayfinder/Wayfinder.csproj" />
 </Solution>

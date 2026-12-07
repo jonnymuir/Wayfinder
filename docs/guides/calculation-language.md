@@ -4,11 +4,13 @@ A total, side-effect-free expression language for the maths behind a service blu
 pension quotes, eligibility thresholds, banded tax calculations, whatever a stage
 needs to compute. It's the **only** place business maths should live: don't
 hand-write it in a host service or a client component.
-`Wayfinder` ships two runtimes for this grammar, both checked against the same conformance
+The language is its own package, `Wayfinder.Calculations`, which `Wayfinder` depends on and which
+tools outside service design (such as Wayfinder Exchange) use on their own. There are two runtimes
+for this grammar, both checked against the same conformance
 suite, [`calculation-golden.json`](../../Wayfinder/calculation-fixtures/calculation-golden.json),
 if you're unsure whether something is legal syntax, that file is the ground truth:
 
-- **C#** (`Wayfinder/Services/Calculations`), authoritative. The engine only ever persists or
+- **C#** (`Wayfinder.Calculations/Services/Calculations`), authoritative. The engine only ever persists or
   branches on what this runtime computes; nothing a client claims to have calculated is ever
   trusted for a real decision.
 - **JavaScript** (`Wayfinder.Rendering.GovUk/wwwroot/js/wayfinder-calculations.js`, which imports
