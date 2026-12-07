@@ -1,13 +1,36 @@
 # Changelog
 
-Notable changes to the Wayfinder packages. The four lockstep packages (`Wayfinder`,
-`Wayfinder.Engine`, `Wayfinder.Engine.Api`, `Wayfinder.Engine.Mcp`) share the version in each
-heading; a change to an independently versioned package names its own version. This project
+Notable changes to the Wayfinder packages. The five lockstep packages (`Wayfinder.Calculations`,
+`Wayfinder`, `Wayfinder.Engine`, `Wayfinder.Engine.Api`, `Wayfinder.Engine.Mcp`) share the version in
+each heading; a change to an independently versioned package names its own version. This project
 follows [semantic versioning](https://semver.org/); before 1.0, a breaking change bumps the minor
 version.
 
 Releases up to and including v0.19.0 are listed on
 [GitHub Releases](https://github.com/jonnymuir/Wayfinder/releases).
+
+## [0.31.0] - 2026-12-07
+
+Also releases `Wayfinder.Editor` 0.14.0.
+
+### Added
+
+- `CalculationFunctionRegistry.Catalog()` describes every built-in function, not only pack functions:
+  a name for each argument, how many it takes and what it does. Each built-in is declared once, beside
+  the code that runs it, and tests hold it to the argument counts the catalog states. Pack functions
+  may name their arguments too, with `ICalculationFunction.Parameters`.
+- The calculation language guide ships inside `Wayfinder.Calculations` as
+  `CalculationLanguageGuide.Markdown`, for hosts that give it to agents or people.
+- `Wayfinder.Editor`: `wayfinder-expression-editor.js`, a bundle of its own registering
+  `<wayfinder-calculation-expression-editor>`, now public API: highlighting, an exact error mark and
+  completions for the whole language plus the host's own names, for a host outside the blueprint editor
+  such as Wayfinder Exchange's mapping workbench.
+
+### Changed
+
+- `CalculationFunctionDescriptor` gains `Parameters`, and `MinArguments` is no longer nullable.
+- The blueprint editor's function completions and their help come from the catalog, generated into its
+  TypeScript model by `Wayfinder.TypeGen`, instead of a hand-written list.
 
 ## [0.30.0] - 2026-12-07
 
