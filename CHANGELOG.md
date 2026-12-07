@@ -9,6 +9,15 @@ version.
 Releases up to and including v0.19.0 are listed on
 [GitHub Releases](https://github.com/jonnymuir/Wayfinder/releases).
 
+## [0.31.2] - 2026-12-07
+
+Releases `Wayfinder.Editor` 0.14.1; the lockstep packages are unchanged.
+
+### Added
+
+- `Wayfinder.Editor`: `<wayfinder-calculation-expression-editor>` exposes its hint as `::part(hint)`, so
+  a host showing many expressions can show it only on the one being edited.
+
 ## [0.31.1] - 2026-12-07
 
 ### Fixed
