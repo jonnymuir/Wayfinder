@@ -1,5 +1,5 @@
 /**
- * @internal CodeMirror 6 setup for the Definition tab. Lives in its own module
+ * @internal CodeMirror 6 setup for <wayfinder-definition-editor>. Lives in its own module
  * so `wayfinder-definition-editor.ts` can dynamically import it — keeping CM6 out
  * of the main editor bundle until an author opens the Definition tab.
  */
@@ -41,10 +41,11 @@ export interface CreateDefinitionViewOptions {
   parent: HTMLElement;
   doc: string;
   readOnly: boolean;
+  label: string;
   onChange: (value: string) => void;
 }
 
-export function createDefinitionView({ parent, doc, readOnly, onChange }: CreateDefinitionViewOptions): EditorView {
+export function createDefinitionView({ parent, doc, readOnly, label, onChange }: CreateDefinitionViewOptions): EditorView {
   const updateListener = EditorView.updateListener.of((update) => {
     if (update.docChanged) {
       onChange(update.state.doc.toString());
@@ -79,7 +80,7 @@ export function createDefinitionView({ parent, doc, readOnly, onChange }: Create
       history(),
       readOnlyCompartment.of(EditorState.readOnly.of(readOnly)),
       EditorView.contentAttributes.of({
-        'aria-label': 'Service blueprint definition YAML editor',
+        'aria-label': label,
         'data-wayfinder-definition-editor-input': 'true',
         spellcheck: 'false',
       }),
