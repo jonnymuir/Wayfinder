@@ -9,6 +9,16 @@ version.
 Releases up to and including v0.19.0 are listed on
 [GitHub Releases](https://github.com/jonnymuir/Wayfinder/releases).
 
+## [0.31.3] - 2026-12-09
+
+Releases `Wayfinder.Editor` 0.15.0; the lockstep packages are unchanged.
+
+### Added
+
+- `Wayfinder.Editor`: `wayfinder-yaml-editor.js` registers `<wayfinder-definition-editor>` on its own, for
+  a host whose people edit YAML files. The element is now public API, with a `label-text` attribute for
+  its accessible name.
+
 ## [0.31.2] - 2026-12-07
 
 Releases `Wayfinder.Editor` 0.14.1; the lockstep packages are unchanged.
