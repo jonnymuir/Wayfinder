@@ -111,17 +111,17 @@ stores and the MCP tools read and write.
   multi-line text as `|` blocks) and pushes the new text into the editor.
 - **Definition → Visual sync:** typing is debounced by **250 ms**. On
   settling:
-    - **Valid YAML + schema-clean** → coerced to `ServiceBlueprint`, applied
-      through the host's normal commit path (so the change lands on the
-      document-level undo stack), and announced to a polite live region
-      ("Definition updated. N stages, M gateways.").
-    - **Invalid YAML or schema-violating** (e.g. retired `Waiting` /
-      `StatusTimeline` stage kind, unnamed gateway, duplicate keys, an anchor or
-      alias) → a banner
-      above the editor explains why the definition can't be applied, with a
-      disabled **Apply when valid** button and an enabled **Revert to current**
-      button that rewinds the YAML to the serviceBlueprint's current canonical
-      serialization. The visual pane stays on the last good state.
+  - **Valid YAML + schema-clean** → coerced to `ServiceBlueprint`, applied
+    through the host's normal commit path (so the change lands on the
+    document-level undo stack), and announced to a polite live region
+    ("Definition updated. N stages, M gateways.").
+  - **Invalid YAML or schema-violating** (e.g. retired `Waiting` /
+    `StatusTimeline` stage kind, unnamed gateway, duplicate keys, an anchor or
+    alias) → a banner
+    above the editor explains why the definition can't be applied, with a
+    disabled **Apply when valid** button and an enabled **Revert to current**
+    button that rewinds the YAML to the serviceBlueprint's current canonical
+    serialization. The visual pane stays on the last good state.
 - **Diagnostics:** parse errors and schema violations render as inline
   CodeMirror lint markers on the offending lines.
 - **Document-level undo:** an applied Definition edit goes onto the same
