@@ -3,12 +3,15 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { Diagnostic } from '@codemirror/lint';
 
 /**
- * @internal Composition detail of <wayfinder-service-blueprint-editor>, the YAML twin-pane
- * Definition tab editor. Loads CodeMirror 6 lazily on first connection so the
- * main editor bundle stays slim for authors who never open this tab.
+ * A YAML document editor: line numbers, YAML highlighting, search, and the host's diagnostics as gutter
+ * marks on their lines. The service blueprint editor's Definition tab uses it, and
+ * wayfinder-yaml-editor.js ships it alone for any host whose people edit YAML files, such as Wayfinder
+ * Exchange's mapping workbench. Loads CodeMirror 6 lazily on first connection so the main editor bundle
+ * stays slim for authors who never open the Definition tab.
  *
  * Inputs:
  *   value (property):       the canonical YAML text to display.
+ *   label-text (attribute): the editor's accessible name.
  *   readOnly (attribute)    — disables editing.
  *   diagnostics (property)  — schema/lint issues from the host. Each rendered
  *                             as a CodeMirror gutter marker on its line.
@@ -22,6 +25,10 @@ export class WayfinderDefinitionEditorElement extends LitElement {
   /** The canonical YAML text shown in the editor. */
   @property({ type: String })
   value = '';
+
+  /** The editor's accessible name, read by assistive technology. */
+  @property({ type: String, attribute: 'label-text' })
+  labelText = 'Service blueprint definition YAML editor';
 
   /** When true, the editor is read-only. */
   @property({ type: Boolean, attribute: 'read-only', reflect: true })
@@ -90,6 +97,7 @@ export class WayfinderDefinitionEditorElement extends LitElement {
       parent: host,
       doc: this.value,
       readOnly: this.readOnly,
+      label: this.labelText,
       onChange,
     });
     this._applyDiagnostics();
