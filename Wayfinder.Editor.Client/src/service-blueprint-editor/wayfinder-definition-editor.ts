@@ -16,6 +16,10 @@ import type { Diagnostic } from '@codemirror/lint';
  *   diagnostics (property)  — schema/lint issues from the host. Each rendered
  *                             as a CodeMirror gutter marker on its line.
  *
+ * Methods:
+ *   revealLine(line)        — puts the cursor at the start of a line, scrolls it into the middle of the
+ *                             editor and focuses it, so a host can take a person to what they chose.
+ *
  * Output events:
  *   `definition-input` { value: string }  — fires after every user-visible
  *     change. The host owns debounce + parse + apply.
@@ -44,6 +48,7 @@ export class WayfinderDefinitionEditorElement extends LitElement {
   private _view: import('@codemirror/view').EditorView | null = null;
   private _modules: typeof import('./wayfinder-definition-editor-codemirror.js') | null = null;
   private _suppressInputEvent = false;
+  private _pendingLine: number | null = null;
 
   connectedCallback() {
     super.connectedCallback();
@@ -101,6 +106,11 @@ export class WayfinderDefinitionEditorElement extends LitElement {
       onChange,
     });
     this._applyDiagnostics();
+    if (this._pendingLine !== null) {
+      const line = this._pendingLine;
+      this._pendingLine = null;
+      this.revealLine(line);
+    }
   }
 
   updated(changed: Map<string, unknown>) {
@@ -124,6 +134,19 @@ export class WayfinderDefinitionEditorElement extends LitElement {
     if (changed.has('diagnostics')) {
       this._applyDiagnostics();
     }
+  }
+
+  /**
+   * Puts the cursor at the start of a line (1-based; a line past either end goes to that end), scrolls it into
+   * the middle of the editor, and focuses it. Called before CodeMirror has loaded, it does so once it has.
+   */
+  revealLine(line: number) {
+    if (!this._view || !this._modules) {
+      this._pendingLine = line;
+      return;
+    }
+    this._modules.revealLineDispatch(this._view, line);
+    this._view.focus();
   }
 
   /** Imperative method used by host tests / focus management. */

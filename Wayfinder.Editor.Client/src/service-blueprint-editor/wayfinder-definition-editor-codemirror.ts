@@ -97,3 +97,13 @@ export const setReadOnlyDispatch = (view: EditorView, readOnly: boolean): void =
     effects: readOnlyCompartment.reconfigure(EditorState.readOnly.of(readOnly)),
   });
 };
+
+/** Puts the cursor at the start of a line (1-based, kept within the document) and scrolls it to the middle of the editor. */
+export const revealLineDispatch = (view: EditorView, line: number): void => {
+  const doc = view.state.doc;
+  const target = doc.line(Math.min(Math.max(Math.trunc(line) || 1, 1), doc.lines));
+  view.dispatch({
+    selection: { anchor: target.from },
+    effects: EditorView.scrollIntoView(target.from, { y: 'center' }),
+  });
+};
