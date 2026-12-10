@@ -8,7 +8,7 @@
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <PackageId>Wayfinder</PackageId>
     <Title>Wayfinder</Title>
-    <Version>0.31.4</Version>
+    <Version>0.32.0</Version>
     <Authors>Jonny Muir</Authors>
     <Company>Wayfinder</Company>
     <Description>Umbraco/Umbraco.Cms-independent GDS-style service blueprint domain models (ServiceBlueprint, ServiceRequestResponseEnvelope, etc.) and the sanitizer interface, with the calculation language from Wayfinder.Calculations. Zero framework dependency.</Description>

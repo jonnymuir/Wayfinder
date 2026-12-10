@@ -9,6 +9,16 @@ version.
 Releases up to and including v0.19.0 are listed on
 [GitHub Releases](https://github.com/jonnymuir/Wayfinder/releases).
 
+## [0.32.0] - 2026-12-10
+
+Releases `Wayfinder.Editor` 0.16.0 and `Wayfinder.Rendering.GovUk` 0.15.0 with it.
+
+### Added
+
+- `formatDate(date, format)`: a date as text in the formats `parseDate` reads, so each undoes the other.
+- `replaceMatches(text, pattern, with)`: every match of a regular expression replaced with literal text,
+  under the same limits as `matches`. A pattern that matches nothing at all is an error.
+
 ## [0.31.4] - 2026-12-10
 
 Releases `Wayfinder.Editor` 0.15.1; the lockstep packages are unchanged.
