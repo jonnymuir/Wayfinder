@@ -172,6 +172,7 @@ between runtimes or feed into a currency display, wrap it in `round()`.
 | `mid` | `mid(text, start, count)` | Up to `count` characters from the 1-based `start`, as in a spreadsheet. Positions past either end clamp. |
 | `concat` | `concat(a, b, ...)` (2+ args) | Joins text. Every argument must already be text: `+` stays numeric, so `concat('M', 1)` is an error; use `text()` to turn a number into text. |
 | `replace` | `replace(text, find, with)` | Replaces every occurrence of literal text (not a pattern), left to right. `find` may not be empty. |
+| `replaceMatches` | `replaceMatches(text, pattern, with)` | Replaces every match of a regular expression, left to right, with `with` taken literally: `$1` and `$&` are not read, since runtimes spell them differently. `replaceMatches(postcode, '\s+', '')` takes out every run of spaces. A pattern that matches nothing at all (such as `x*`) is an error, as are an invalid pattern and one that takes too long (the same limit as `matches`). |
 | `padLeft` | `padLeft(text, width, ch)` | Pads on the left to `width` with the single character `ch`, for fixed-width codes. Longer text is unchanged. |
 | `startsWith` / `endsWith` / `contains` | `contains(text, part)` | Case-sensitive, ordinal tests. |
 | `isBlank` | `isBlank(value)` | `true` for nothing, or text that is empty or only White_Space. A number or boolean is never blank. A name that does not exist is still an error, so a misspelt name never reads as blank. |
@@ -185,6 +186,7 @@ between runtimes or feed into a currency display, wrap it in `round()`.
 |---|---|---|
 | `date` | `date(year, month, day)` | A date. An impossible one, such as `date(2025, 2, 29)`, is an error. |
 | `parseDate` | `parseDate(text, format)` | Reads text in exactly one format built from `yyyy`, `MM` or `M`, `dd` or `d`, with `/`, `-`, `.` or a space between: `parseDate('05/04/2024', 'dd/MM/yyyy')`. `MM` and `dd` need two digits; `M` and `d` take one or two. Anything else, or an impossible date, is an error. |
+| `formatDate` | `formatDate(date, format)` | The date as text in the same formats `parseDate` reads, so each undoes the other: `formatDate(date(2024, 3, 7), 'yyyy-MM-dd')` is `'2024-03-07'`. `yyyy` gives four digits, `MM` and `dd` two, `M` and `d` as few as the number needs (`'7/3/2024'` for `'d/M/yyyy'`). Any other format is an error. |
 | `year` / `month` / `day` | `year(date)` | The parts of a date, as numbers. |
 | `addDays` | `addDays(date, days)` | A date some days later, or earlier for a negative number. |
 | `addMonths` / `addYears` | `addMonths(date, months)` | Month ends clamp: `addMonths(date(2024, 1, 31), 1)` is 29 February 2024, and `addYears(date(2024, 2, 29), 1)` is 28 February 2025. |

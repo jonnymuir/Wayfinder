@@ -970,6 +970,17 @@ export const calculationFunctions: readonly CalculationFunctionDescriptor[] = [
     ]
   },
   {
+    "name": "replaceMatches",
+    "minArguments": 3,
+    "maxArguments": 3,
+    "description": "Text with every match of a regular expression replaced by literal text.",
+    "parameters": [
+      "text",
+      "pattern",
+      "with"
+    ]
+  },
+  {
     "name": "padLeft",
     "minArguments": 3,
     "maxArguments": 3,
@@ -1065,6 +1076,16 @@ export const calculationFunctions: readonly CalculationFunctionDescriptor[] = [
     "description": "Text read as a date in one exact format, such as dd/MM/yyyy.",
     "parameters": [
       "text",
+      "format"
+    ]
+  },
+  {
+    "name": "formatDate",
+    "minArguments": 2,
+    "maxArguments": 2,
+    "description": "A date as text in one exact format, such as yyyy-MM-dd; the reverse of parseDate.",
+    "parameters": [
+      "date",
       "format"
     ]
   },

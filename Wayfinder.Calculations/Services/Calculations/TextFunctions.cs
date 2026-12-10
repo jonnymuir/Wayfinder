@@ -88,6 +88,38 @@ internal static partial class TextFunctions
         return Bounded(length, args, () => text.Replace(find, with, StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// <c>replaceMatches(text, pattern, with)</c>: replaces every match of a regular expression, left to right, with
+    /// literal text (<c>$1</c> and the like are not read, since runtimes spell them differently). A pattern that matches
+    /// nothing at all, which runtimes also treat differently, is an error, as is one that takes too long.
+    /// </summary>
+    public static object? ReplaceMatches(CalculationArguments args)
+    {
+        args.RequireCount(3);
+        var text = args.Text(0);
+        var pattern = args.Text(1);
+        var with = args.Text(2);
+        try
+        {
+            var found = Regex.Matches(text, pattern, RegexOptions.None, RegexPolicy.Timeout).ToList();
+            if (found.Exists(match => match.Length == 0))
+            {
+                throw new CalculationException($"replaceMatches() pattern '{pattern}' matches nothing at all in {args.Context}; it must match at least one character.");
+            }
+
+            var length = text.Length + found.Sum(match => (long)with.Length - match.Length);
+            return Bounded(length, args, () => Regex.Replace(text, pattern, _ => with, RegexOptions.None, RegexPolicy.Timeout));
+        }
+        catch (RegexParseException ex)
+        {
+            throw new CalculationException($"replaceMatches() has an invalid pattern '{pattern}' in {args.Context}: {ex.Message}");
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            throw new CalculationException($"replaceMatches() pattern '{pattern}' took too long to evaluate in {args.Context}.");
+        }
+    }
+
     /// <summary><c>padLeft(s, n, ch)</c>: pads to <c>n</c> characters with the single character <c>ch</c>; longer text is unchanged.</summary>
     public static object? PadLeft(CalculationArguments args)
     {

@@ -93,6 +93,28 @@ export const textFunctions = {
     const length = text.length + occurrences(text, find) * (replacement.length - find.length);
     return bounded(args, length, () => text.split(find).join(replacement));
   },
+  replaceMatches(args) {
+    args.requireCount(3);
+    const text = args.text(0);
+    const pattern = args.text(1);
+    const replacement = args.text(2);
+    // No evaluation timeout here, as for matches(): JS RegExp has none, and this runtime only previews.
+    let re;
+    try {
+      re = new RegExp(pattern, 'g');
+    } catch (ex) {
+      args.fail(`replaceMatches() has an invalid pattern '${pattern}': ${ex.message}`);
+    }
+
+    const found = [...text.matchAll(re)];
+    if (found.some((match) => match[0].length === 0)) {
+      args.fail(`replaceMatches() pattern '${pattern}' matches nothing at all; it must match at least one character`);
+    }
+
+    const length = text.length + found.reduce((sum, match) => sum + replacement.length - match[0].length, 0);
+    // A function, so the replacement is literal: $1 and $& are not read, as in the C# runtime.
+    return bounded(args, length, () => text.replace(re, () => replacement));
+  },
   padLeft(args) {
     args.requireCount(3);
     const text = args.text(0);
