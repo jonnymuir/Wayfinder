@@ -59,3 +59,25 @@ test('it reports each edit, and marks the host diagnostics on their lines', asyn
   });
   await expect(page.locator('.cm-lint-marker-error')).toHaveCount(1);
 });
+
+test('a host can take a person to a line: the cursor goes to its start, in view, with the editor focused', async ({ page }) => {
+  await page.evaluate(() => {
+    const editor = (window as unknown as { editor: HTMLElement & { value: string } }).editor;
+    editor.value = Array.from({ length: 200 }, (_, i) => `key${i + 1}: value`).join('\n');
+  });
+  await expect(page.getByRole('textbox', { name: 'mapping.yaml' })).toContainText('key1: value');
+
+  await page.evaluate(() => (window as unknown as { editor: { revealLine(line: number): void } }).editor.revealLine(150));
+
+  await expect(page.locator('.cm-activeLine')).toHaveText('key150: value');
+  await expect(page.locator('.cm-line', { hasText: /^key150: value$/ })).toBeInViewport();
+  await expect(page.getByRole('textbox', { name: 'mapping.yaml' })).toBeFocused();
+  await page.keyboard.type('# ');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { lastValue: string }).lastValue)).toContain('\n# key150: value\n');
+});
+
+test('a line past the end goes to the last line', async ({ page }) => {
+  await expect(page.getByRole('textbox', { name: 'mapping.yaml' })).toContainText('key: oldclub');
+  await page.evaluate(() => (window as unknown as { editor: { revealLine(line: number): void } }).editor.revealLine(999));
+  await expect(page.locator('.cm-activeLine')).toHaveText('');
+});
