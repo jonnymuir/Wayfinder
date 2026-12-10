@@ -39,6 +39,28 @@ internal static partial class DateFunctions
         return date ?? throw new CalculationException($"parseDate() cannot read '{text}' as {format} in {args.Context}.");
     }
 
+    /// <summary>
+    /// <c>formatDate(date, format)</c>: the date as text in the same formats <c>parseDate</c> reads, so the one undoes
+    /// the other: <c>yyyy</c> four digits, <c>MM</c> and <c>dd</c> two, <c>M</c> and <c>d</c> as few as the number needs.
+    /// </summary>
+    public static object? FormatDate(CalculationArguments args)
+    {
+        args.RequireCount(2);
+        var date = args.Date(0);
+        var format = args.Text(1);
+        var tokens = FormatTokens(format) ?? throw new CalculationException(
+            $"formatDate() format '{format}' must use yyyy, MM or M, dd or d once each, with / - . or space between, in {args.Context}.");
+        return string.Concat(tokens.Select(token => token switch
+        {
+            "yyyy" => date.Year.ToString("D4", CultureInfo.InvariantCulture),
+            "MM" => date.Month.ToString("D2", CultureInfo.InvariantCulture),
+            "M" => date.Month.ToString(CultureInfo.InvariantCulture),
+            "dd" => date.Day.ToString("D2", CultureInfo.InvariantCulture),
+            "d" => date.Day.ToString(CultureInfo.InvariantCulture),
+            _ => token,
+        }));
+    }
+
     public static object? Year(CalculationArguments args) => Part(args, date => date.Year);
 
     public static object? Month(CalculationArguments args) => Part(args, date => date.Month);
@@ -113,34 +135,23 @@ internal static partial class DateFunctions
     private static int Group(Match match, string group) => int.Parse(match.Groups[group].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture);
 
     /// <summary>The anchored pattern for a format, or null when the format is not one the language reads.</summary>
-    private static string? FormatPattern(string format)
+    private static string? FormatPattern(string format) =>
+        FormatTokens(format) is { } tokens ? $"^{string.Concat(tokens.Select(token => TokenGroup(token) ?? Regex.Escape(token)))}$" : null;
+
+    /// <summary>
+    /// A format's pieces, or null when it is not one the language reads: nothing but <c>yyyy</c>, <c>MM</c> or
+    /// <c>M</c>, <c>dd</c> or <c>d</c>, each once, and <c>/</c>, <c>-</c>, <c>.</c> or a space between.
+    /// </summary>
+    private static List<string>? FormatTokens(string format)
     {
-        var tokens = FormatToken().Matches(format);
-        if (string.Concat(tokens.Select(t => t.Value)) != format)
+        var tokens = FormatToken().Matches(format).Select(t => t.Value).ToList();
+        if (string.Concat(tokens) != format)
         {
             return null;
         }
 
-        var pattern = new StringBuilder("^");
-        var seen = new HashSet<char>();
-        foreach (var token in tokens.Select(t => t.Value))
-        {
-            var group = TokenGroup(token);
-            if (group is null)
-            {
-                pattern.Append(Regex.Escape(token));
-            }
-            else if (!seen.Add(token[0]))
-            {
-                return null;
-            }
-            else
-            {
-                pattern.Append(group);
-            }
-        }
-
-        return seen.Count == 3 ? pattern.Append('$').ToString() : null;
+        var parts = tokens.Where(token => TokenGroup(token) is not null).Select(token => token[0]).ToList();
+        return parts.Count == 3 && parts.Distinct().Count() == 3 ? tokens : null;
     }
 
     private static string? TokenGroup(string token) => token switch

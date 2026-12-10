@@ -8,26 +8,25 @@ const FORMAT_TOKEN = /yyyy|MM|M|dd|d|[/\-. ]/g;
 const TOKEN_GROUPS = { yyyy: '(?<y>[0-9]{4})', MM: '(?<m>[0-9]{2})', M: '(?<m>[0-9]{1,2})', dd: '(?<d>[0-9]{2})', d: '(?<d>[0-9]{1,2})' };
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&');
 
-/** The anchored pattern for a format, or null when the format is not one the language reads. */
-function formatPattern(format) {
+/**
+ * A format's pieces, or null when it is not one the language reads: nothing but yyyy, MM or M, dd or d, each
+ * once, and / - . or a space between.
+ */
+function formatTokens(format) {
   const tokens = format.match(FORMAT_TOKEN) ?? [];
   if (tokens.join('') !== format) return null;
-  const seen = new Set();
-  let pattern = '^';
-  for (const token of tokens) {
-    const group = TOKEN_GROUPS[token];
-    if (!group) {
-      pattern += escapeRegExp(token);
-      continue;
-    }
-
-    if (seen.has(token[0])) return null;
-    seen.add(token[0]);
-    pattern += group;
-  }
-
-  return seen.size === 3 ? `${pattern}$` : null;
+  const parts = tokens.filter((token) => TOKEN_GROUPS[token]).map((token) => token[0]);
+  return parts.length === 3 && new Set(parts).size === 3 ? tokens : null;
 }
+
+/** The anchored pattern for a format, or null when the format is not one the language reads. */
+function formatPattern(format) {
+  const tokens = formatTokens(format);
+  return tokens ? `^${tokens.map((token) => TOKEN_GROUPS[token] ?? escapeRegExp(token)).join('')}$` : null;
+}
+
+const pad = (n, width) => String(n).padStart(width, '0');
+const FORMAT_PIECES = { yyyy: (d) => pad(d.year, 4), MM: (d) => pad(d.month, 2), M: (d) => String(d.month), dd: (d) => pad(d.day, 2), d: (d) => String(d.day) };
 
 function part(read) {
   return (args) => {
@@ -82,6 +81,14 @@ export const dateFunctions = {
     const match = new RegExp(pattern).exec(text);
     const date = match ? CalcDate.of(Number(match.groups.y), Number(match.groups.m), Number(match.groups.d)) : null;
     return date ?? args.fail(`parseDate() cannot read '${text}' as ${format}`);
+  },
+  formatDate(args) {
+    args.requireCount(2);
+    const date = args.date(0);
+    const format = args.text(1);
+    const tokens = formatTokens(format);
+    if (!tokens) args.fail(`formatDate() format '${format}' must use yyyy, MM or M, dd or d once each, with / - . or space between`);
+    return tokens.map((token) => (FORMAT_PIECES[token] ? FORMAT_PIECES[token](date) : token)).join('');
   },
   year: part((date) => date.year),
   month: part((date) => date.month),
