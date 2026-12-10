@@ -9,6 +9,16 @@ version.
 Releases up to and including v0.19.0 are listed on
 [GitHub Releases](https://github.com/jonnymuir/Wayfinder/releases).
 
+## [0.31.4] - 2026-12-10
+
+Releases `Wayfinder.Editor` 0.15.1; the lockstep packages are unchanged.
+
+### Added
+
+- `Wayfinder.Editor`: `<wayfinder-definition-editor>` has `revealLine(line)`, which puts the cursor at the
+  start of a line, scrolls it into the middle of the editor and focuses it, so a host can take a person to
+  what they chose.
+
 ## [0.31.3] - 2026-12-09
 
 Releases `Wayfinder.Editor` 0.15.0; the lockstep packages are unchanged.
