@@ -24,6 +24,10 @@ updates:
         patterns: ["*"]
         update-types: ["minor", "patch"]
     ignore:
+      # Pinned in Wayfinder.AppHost only to patch the copy Aspire pulls in (GHSA-qhrr-8q5h-9q3h). Aspire is
+      # built against this major, and CI does not run the AppHost, so a new major is taken by hand with Aspire.
+      - dependency-name: "MessagePack*"
+        update-types: ["version-update:semver-major"]
       # AwesomeAssertions is intentionally held at 7.x — the community fork of FluentAssertions
       # 7.2.0 that keeps the FluentAssertions namespace/assembly name, so it is a drop-in with
       # zero test edits. 8.x / 9.x rename to the AwesomeAssertions namespace (touching every test
