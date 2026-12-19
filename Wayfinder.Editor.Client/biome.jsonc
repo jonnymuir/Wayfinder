@@ -2,7 +2,7 @@
 // The last override lists files that already exceed them. It may only shrink: fix a file, then remove it
 // (scripts/check-policies.mjs fails on a stale entry).
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.4/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "files": {
     "includes": ["src/**", "tests/**/*.ts", "scripts/**", "!**/generated", "!**/storybook-static", "!**/test-results"]
   },

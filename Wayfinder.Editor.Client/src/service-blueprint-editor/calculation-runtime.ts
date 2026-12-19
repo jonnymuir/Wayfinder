@@ -136,10 +136,7 @@ function firstSegment(path: string): string {
 
 /** `server`: the field calls a function pack (or depends on one that does), which only the server can work out. */
 export type FieldPreviewResult =
-  | { status: 'ok'; display: string }
-  | { status: 'error'; message: string }
-  | { status: 'service' }
-  | { status: 'server' };
+  { status: 'ok'; display: string } | { status: 'error'; message: string } | { status: 'service' } | { status: 'server' };
 
 /**
  * Evaluates every non-service field in `calculations.fields`, in the object's own key order —
