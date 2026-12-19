@@ -28,6 +28,11 @@ updates:
       # built against this major, and CI does not run the AppHost, so a new major is taken by hand with Aspire.
       - dependency-name: "MessagePack*"
         update-types: ["version-update:semver-major"]
+      # Wayfinder.Engine ships for net10.0. Its Microsoft.Extensions.* floors track that framework: a
+      # higher major would push newer abstractions over the ASP.NET Core 10 shared framework in every
+      # host. They move with the target framework.
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
       # AwesomeAssertions is intentionally held at 7.x — the community fork of FluentAssertions
       # 7.2.0 that keeps the FluentAssertions namespace/assembly name, so it is a drop-in with
       # zero test edits. 8.x / 9.x rename to the AwesomeAssertions namespace (touching every test
