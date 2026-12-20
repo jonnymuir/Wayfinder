@@ -52,7 +52,7 @@
     "@storybook/addon-a11y": "^10.6.6",
     "@storybook/addon-docs": "^10.6.6",
     "@storybook/addon-vitest": "^10.6.6",
-    "@storybook/web-components-vite": "^10.6.6",
+    "@storybook/web-components-vite": "^11.0.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitest/browser-playwright": "^4.1.12",
