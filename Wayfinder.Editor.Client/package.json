@@ -49,7 +49,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@playwright/test": "^1.66.0",
-    "@storybook/addon-a11y": "^10.6.6",
+    "@storybook/addon-a11y": "^11.0.5",
     "@storybook/addon-docs": "^10.6.6",
     "@storybook/addon-vitest": "^10.6.6",
     "@storybook/web-components-vite": "^10.6.6",
