@@ -10,6 +10,7 @@ import {
   useReactFlow,
   type EdgeTypes,
   type NodeTypes,
+  type OnConnectEnd,
 } from '@xyflow/react';
 import { GraphCallbacksContext, type GraphNodeMove, type GraphProps } from './graph-callbacks.js';
 import { buildGraphModel, type GraphFlowNode, type GraphModel } from './graph-model.js';
@@ -73,11 +74,54 @@ function useControlledNodes(model: GraphModel) {
   return { nodes, onNodesChange };
 }
 
+/**
+ * Defaults React Flow 13 changed, pinned to 12's: 13 follows the OS colour scheme (the canvas
+ * styles are light-only) and raises selected edges above nodes (they stay underneath here).
+ */
+const REACT_FLOW_12_DEFAULTS = { forceColorMode: 'light', elevateEdgesOnSelect: false } as const;
+
+/**
+ * onConnect only fires for handle-precise drops; this accepts a drop anywhere on a node body
+ * as connecting to that node. React Flow resolves drop targets with document.elementFromPoint,
+ * which cannot see into the shadow root, so drops are hit-tested against the node rects in
+ * flow coordinates instead.
+ */
+function useBodyDropConnect(nodes: GraphFlowNode[], callbacks: GraphBridge['callbacks']): OnConnectEnd {
+  const { screenToFlowPosition } = useReactFlow();
+  return useCallback(
+    (event, connectionState) => {
+      if (connectionState.isValid) {
+        return;
+      }
+      const sourceId = connectionState.fromNode?.id;
+      if (!sourceId) {
+        return;
+      }
+      let targetId = connectionState.toNode?.id ?? null;
+      if (!targetId) {
+        const pointer = 'changedTouches' in event ? event.changedTouches[0] : event;
+        const point = screenToFlowPosition({ x: pointer.clientX, y: pointer.clientY });
+        const hit = nodes.find(
+          (candidate) =>
+            point.x >= candidate.position.x &&
+            point.x <= candidate.position.x + (candidate.width ?? 0) &&
+            point.y >= candidate.position.y &&
+            point.y <= candidate.position.y + (candidate.height ?? 0)
+        );
+        targetId = hit?.id ?? null;
+      }
+      if (targetId && targetId !== sourceId) {
+        callbacks.connectRequested({ sourceId, targetId });
+      }
+    },
+    [nodes, callbacks, screenToFlowPosition]
+  );
+}
+
 function ServiceBlueprintGraphCanvas({ bridge, props }: { bridge: GraphBridge; props: GraphProps }) {
   const callbacks = bridge.callbacks;
   const model = useMemo(() => buildGraphModel(props), [props]);
   const { nodes, onNodesChange } = useControlledNodes(model);
-  const { screenToFlowPosition } = useReactFlow();
   const readyFired = useRef(false);
 
   // Relayed to the bridge so its fit-view/fit-width/fit-height all use the diagram's real
@@ -87,23 +131,7 @@ function ServiceBlueprintGraphCanvas({ bridge, props }: { bridge: GraphBridge; p
     bridge.setBounds(model.bounds);
   }, [bridge, model.bounds]);
 
-  // React Flow resolves drop targets with document.elementFromPoint, which
-  // cannot see into the shadow root — so connection drops are hit-tested
-  // against the node rects in flow coordinates instead.
-  const nodeIdAtScreenPoint = useCallback(
-    (clientX: number, clientY: number): string | null => {
-      const point = screenToFlowPosition({ x: clientX, y: clientY });
-      const hit = nodes.find(
-        (candidate) =>
-          point.x >= candidate.position.x &&
-          point.x <= candidate.position.x + (candidate.width ?? 0) &&
-          point.y >= candidate.position.y &&
-          point.y <= candidate.position.y + (candidate.height ?? 0)
-      );
-      return hit?.id ?? null;
-    },
-    [nodes, screenToFlowPosition]
-  );
+  const onConnectEnd = useBodyDropConnect(nodes, callbacks);
 
   const handleNodeDragStop = useCallback(
     (_event: unknown, node: GraphFlowNode, draggedNodes: GraphFlowNode[]) => {
@@ -139,10 +167,7 @@ function ServiceBlueprintGraphCanvas({ bridge, props }: { bridge: GraphBridge; p
       nodesDraggable={!props.readOnly}
       nodeDragThreshold={4}
       onNodesChange={onNodesChange}
-      // React Flow 13 follows the OS colour scheme by default; the canvas styles are light-only.
-      forceColorMode="light"
-      // React Flow 13 raises selected edges above nodes by default; keep them underneath, as in 12.
-      elevateEdgesOnSelect={false}
+      {...REACT_FLOW_12_DEFAULTS}
       onNodeDragStop={handleNodeDragStop}
       nodesConnectable={!props.readOnly}
       autoPanOnConnect={false}
@@ -152,25 +177,7 @@ function ServiceBlueprintGraphCanvas({ bridge, props }: { bridge: GraphBridge; p
           callbacks.connectRequested({ sourceId: connection.source, targetId: connection.target });
         }
       }}
-      onConnectEnd={(event, connectionState) => {
-        // onConnect only fires for handle-precise drops; accept a drop
-        // anywhere on a node body as connecting to that node.
-        if (connectionState.isValid) {
-          return;
-        }
-        const sourceId = connectionState.fromNode?.id;
-        if (!sourceId) {
-          return;
-        }
-        let targetId = connectionState.toNode?.id ?? null;
-        if (!targetId) {
-          const pointer = 'changedTouches' in event ? event.changedTouches[0] : event;
-          targetId = nodeIdAtScreenPoint(pointer.clientX, pointer.clientY);
-        }
-        if (targetId && targetId !== sourceId) {
-          callbacks.connectRequested({ sourceId, targetId });
-        }
-      }}
+      onConnectEnd={onConnectEnd}
       nodesFocusable={false}
       edgesFocusable={false}
       // RF-level selection exists purely for shift-marquee multi-drag; the
