@@ -174,27 +174,19 @@ type Story = StoryObj;
 export const ReferenceShell: Story = {};
 
 export const NarrowViewportTablet: Story = {
-  parameters: {
-    viewport: {
-      defaultViewport: 'tablet',
-    },
-  },
   render: () => {
     const element = makeShell();
     element.style.cssText = 'display:block;width:768px;min-height:860px;';
     return element;
   },
+  globals: { viewport: { value: 'tablet' } },
 };
 
 export const NarrowViewportMobile: Story = {
-  parameters: {
-    viewport: {
-      defaultViewport: 'mobile1',
-    },
-  },
   render: () => {
     const element = makeShell();
     element.style.cssText = 'display:block;width:375px;min-height:667px;';
     return element;
   },
+  globals: { viewport: { value: 'mobile1' } },
 };
