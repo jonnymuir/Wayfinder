@@ -58,7 +58,7 @@
     "@vitest/browser-playwright": "^4.1.12",
     "bootstrap-icons": "^1.13.2",
     "playwright": "^1.62.1",
-    "storybook": "^10.6.0",
+    "storybook": "^11.0.5",
     "typescript": "~7.0.2",
     "vite": "^8.4.4",
     "vitest": "^4.1.11"
