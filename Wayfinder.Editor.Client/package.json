@@ -2,7 +2,7 @@
   "name": "@wayfinder/editor-client",
   "private": true,
   "version": "0.1.0",
-  "description": "Wayfinder's service blueprint visual editor as host-agnostic Lit custom elements (graph canvas, definition YAML editor, validation) with no assumptions about hosting or persistence. Not published to a registry — consumed by other Wayfinder projects as a pre-built ES module bundle shipped inside the Wayfinder.Editor NuGet package's static web assets, the same way any Umbraco backoffice extension bundle is loaded by URL at runtime.",
+  "description": "Wayfinder's service blueprint visual editor as host-agnostic Lit custom elements (graph canvas, definition YAML editor, validation) with no assumptions about hosting or persistence. Not published to a registry \u2014 consumed by other Wayfinder projects as a pre-built ES module bundle shipped inside the Wayfinder.Editor NuGet package's static web assets, the same way any Umbraco backoffice extension bundle is loaded by URL at runtime.",
   "type": "module",
   "license": "MIT",
   "scripts": {
@@ -62,5 +62,8 @@
     "typescript": "~7.0.2",
     "vite": "^8.4.4",
     "vitest": "^4.1.11"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
