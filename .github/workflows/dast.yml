@@ -49,6 +49,7 @@ jobs:
       # Wayfinder.Editor packs Wayfinder.Editor.Client's dist as a static web asset the
       # host serves — it must exist before the reference app boots.
       node-build: '["Wayfinder.Editor.Client"]'
+      node-version: '24'
       # rules-file-path defaults to .zap/rules.tsv
       fail-action: true
 
@@ -63,6 +64,7 @@ jobs:
       target-url: http://127.0.0.1:8080
       health-path: /account/login
       node-build: '["Wayfinder.Editor.Client"]'
+      node-version: '24'
       # Signs in as the demo caseworker persona (the broader of the two demo roles) via the
       # reference app's own /account/login POST — see Wayfinder.ReferenceApp/Services/
       # DemoUsers.cs. Cookie replay, not a ZAP-scripted login (see ci-security's own

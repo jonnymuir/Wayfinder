@@ -43,7 +43,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4 # zizmor: ignore[cache-poisoning]
         with:
-          node-version: '20'
+          node-version: '24'
 
       # Wayfinder.Editor packs its compiled service-blueprint-editor/wayfinder-elements bundles
       # as static web assets (wwwroot/dist), so they must exist on disk before dotnet pack runs

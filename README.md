@@ -244,7 +244,7 @@ Changes are listed in the [changelog](https://github.com/jonnymuir/Wayfinder/blo
 
 ## Building
 
-You need the .NET 10 SDK (the LTS band pinned in `global.json`) and Node 20+. The editor
+You need the .NET 10 SDK (the LTS band pinned in `global.json`) and Node 24 (LTS). The editor
 bundles are packed as static web assets, so build them before `dotnet build`:
 
 ```bash

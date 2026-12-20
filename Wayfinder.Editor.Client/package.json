@@ -2,7 +2,7 @@
   "name": "@wayfinder/editor-client",
   "private": true,
   "version": "0.1.0",
-  "description": "Wayfinder's service blueprint visual editor as host-agnostic Lit custom elements (graph canvas, definition YAML editor, validation) with no assumptions about hosting or persistence. Not published to a registry — consumed by other Wayfinder projects as a pre-built ES module bundle shipped inside the Wayfinder.Editor NuGet package's static web assets, the same way any Umbraco backoffice extension bundle is loaded by URL at runtime.",
+  "description": "Wayfinder's service blueprint visual editor as host-agnostic Lit custom elements (graph canvas, definition YAML editor, validation) with no assumptions about hosting or persistence. Not published to a registry \u2014 consumed by other Wayfinder projects as a pre-built ES module bundle shipped inside the Wayfinder.Editor NuGet package's static web assets, the same way any Umbraco backoffice extension bundle is loaded by URL at runtime.",
   "type": "module",
   "license": "MIT",
   "scripts": {
@@ -49,18 +49,21 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@playwright/test": "^1.66.0",
-    "@storybook/addon-a11y": "^10.6.6",
-    "@storybook/addon-docs": "^10.6.6",
-    "@storybook/addon-vitest": "^10.6.6",
-    "@storybook/web-components-vite": "^10.6.6",
+    "@storybook/addon-a11y": "^11.0.7",
+    "@storybook/addon-docs": "^11.0.7",
+    "@storybook/addon-vitest": "^11.0.7",
+    "@storybook/web-components-vite": "^11.0.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitest/browser-playwright": "^4.1.12",
     "bootstrap-icons": "^1.13.2",
     "playwright": "^1.62.1",
-    "storybook": "^10.6.0",
+    "storybook": "^11.0.7",
     "typescript": "~7.0.2",
     "vite": "^8.4.4",
     "vitest": "^4.1.11"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
