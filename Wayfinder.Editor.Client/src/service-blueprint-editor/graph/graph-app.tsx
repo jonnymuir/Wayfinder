@@ -5,11 +5,10 @@ import {
   MiniMap,
   ReactFlow,
   ReactFlowProvider,
+  NodeChangeset,
   SelectionMode,
-  applyNodeChanges,
   useReactFlow,
   type EdgeTypes,
-  type NodeChange,
   type NodeTypes,
 } from '@xyflow/react';
 import { GraphCallbacksContext, type GraphNodeMove, type GraphProps } from './graph-callbacks.js';
@@ -52,7 +51,7 @@ function useControlledNodes(model: GraphModel) {
         : model.nodes.map((node) => (selectedIds.has(node.id) ? { ...node, selected: true } : node));
     });
   }, [model]);
-  const onNodesChange = useCallback((changes: NodeChange<GraphFlowNode>[]) => {
+  const onNodesChange = useCallback((changes: NodeChangeset<GraphFlowNode>) => {
     // Position changes keep in-flight drags smooth; select changes power the
     // shift-marquee multi-drag; dimensions changes record each node's
     // ResizeObserver-measured size (`node.measured`), which React Flow
@@ -61,11 +60,15 @@ function useControlledNodes(model: GraphModel) {
     // undefined, silently discarding its handle bounds and breaking
     // connected edges part-way through a drag. Everything else is derived
     // from the document.
-    const localChanges = changes.filter((change) => change.type === 'position' || change.type === 'select' || change.type === 'dimensions');
+    const localChanges = changes
+      .toArray()
+      .filter((change) => change.type === 'position' || change.type === 'select' || change.type === 'dimensions');
     if (localChanges.length === 0) {
       return;
     }
-    setNodes((current) => applyNodeChanges(localChanges, current) as GraphFlowNode[]);
+    // A fresh changeset of just the local changes: React Flow owns the one it passed in.
+    const local = new NodeChangeset<GraphFlowNode>(localChanges);
+    setNodes((current) => local.applyTo(current));
   }, []);
   return { nodes, onNodesChange };
 }
@@ -136,6 +139,10 @@ function ServiceBlueprintGraphCanvas({ bridge, props }: { bridge: GraphBridge; p
       nodesDraggable={!props.readOnly}
       nodeDragThreshold={4}
       onNodesChange={onNodesChange}
+      // React Flow 13 follows the OS colour scheme by default; the canvas styles are light-only.
+      forceColorMode="light"
+      // React Flow 13 raises selected edges above nodes by default; keep them underneath, as in 12.
+      elevateEdgesOnSelect={false}
       onNodeDragStop={handleNodeDragStop}
       nodesConnectable={!props.readOnly}
       autoPanOnConnect={false}

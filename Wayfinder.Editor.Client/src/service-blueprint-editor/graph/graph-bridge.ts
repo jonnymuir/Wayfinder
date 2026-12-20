@@ -1,6 +1,15 @@
 import { createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { ReactFlowInstance } from '@xyflow/react';
+
+/** The fit padding parameter type, derived so it tracks React Flow's own (number = pixels, or a '%' string). */
+type Padding = NonNullable<Parameters<ReactFlowInstance['fitView']>[0]>['padding'];
+
+// React Flow 13 reads a bare number as pixels. These percentages match React Flow 12's
+// unitless 0.1 and 0.6 (old factor p is p / (2 * (1 + p)) of the viewport, which is how
+// the migration guide's own table converts 0.1 -> 4.5%, 0.5 -> 16.7%, 1 -> 25%).
+const FIT_PADDING = '4.55%';
+const CENTER_ON_NODE_PADDING = '18.75%';
 import { GraphApp } from './graph-app.js';
 import type { GraphCallbacks, GraphProps } from './graph-callbacks.js';
 import type { GraphFlowNode, RouteFlowEdge } from './graph-model.js';
@@ -76,7 +85,7 @@ export class GraphBridge {
   }
 
   fitView(): Promise<boolean> {
-    return this.fitBounds({ padding: 0.1, duration: 200 });
+    return this.fitBounds({ padding: FIT_PADDING, duration: 200 });
   }
 
   /**
@@ -106,7 +115,7 @@ export class GraphBridge {
   fitViewOnLoad(): Promise<boolean> {
     const bounds = this.currentBounds();
     if (!bounds || bounds.width <= 0) {
-      return this.fitBounds({ padding: 0.1, duration: 0, maxZoom: 1 });
+      return this.fitBounds({ padding: FIT_PADDING, duration: 0, maxZoom: 1 });
     }
     const minLegibleZoom = MIN_LEGIBLE_STAGE_SCREEN_WIDTH / NODE_WIDTH;
     return this.fitWidthAtZoom({ floorZoom: minLegibleZoom, ceilingZoom: 1 });
@@ -118,7 +127,7 @@ export class GraphBridge {
     }
     const bounds = this.currentBounds();
     if (!bounds || bounds.width <= 0) {
-      return this.flow.fitView({ padding: 0.1, duration: 0 });
+      return this.flow.fitView({ padding: FIT_PADDING, duration: 0 });
     }
     const containerRect = this.container.getBoundingClientRect();
     const padding = 40;
@@ -129,7 +138,7 @@ export class GraphBridge {
     return this.flow.setViewport({ x, y, zoom }, { duration: 0 });
   }
 
-  private fitBounds(options: { padding: number; duration: number; maxZoom?: number }): Promise<boolean> {
+  private fitBounds(options: { padding: Padding; duration: number; maxZoom?: number }): Promise<boolean> {
     if (!this.flow) {
       return Promise.resolve(false);
     }
@@ -153,7 +162,7 @@ export class GraphBridge {
 
   /** Pan/zoom so a single node (e.g. one just created) is visibly in frame. */
   centerOnNode(nodeId: string) {
-    void this.flow?.fitView({ nodes: [{ id: nodeId }], padding: 0.6, duration: 260, maxZoom: 1 });
+    void this.flow?.fitView({ nodes: [{ id: nodeId }], padding: CENTER_ON_NODE_PADDING, duration: 260, maxZoom: 1 });
   }
 
   zoomIn() {
