@@ -5,7 +5,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2" />
     <PackageVersion Include="AwesomeAssertions" Version="7.2.1" />
     <PackageVersion Include="CsvHelper" Version="34.1.0" />
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
@@ -18,16 +18,16 @@
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="11.1.0" />
     <PackageVersion Include="MessagePack" Version="2.5.307" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
-    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
-    <PackageVersion Include="OpenTelemetry.Api" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
+    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.5.0" />
+    <PackageVersion Include="OpenTelemetry.Api" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.22.0" />
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.16" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
-    <PackageVersion Include="YamlDotNet" Version="18.1.1" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 </Project>
