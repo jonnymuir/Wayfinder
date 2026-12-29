@@ -9,6 +9,25 @@ version.
 Releases up to and including v0.19.0 are listed on
 [GitHub Releases](https://github.com/jonnymuir/Wayfinder/releases).
 
+## [0.32.1] - 2026-12-29
+
+Also releases `Wayfinder.Editor` 0.16.1.
+
+### Security
+
+- `YamlDotNet` is 18.1.2 (was 18.1.0). Earlier versions carry
+  [GHSA-r5w3-c3gf-w53h](https://github.com/advisories/GHSA-r5w3-c3gf-w53h), a stack overflow that a
+  crafted YAML document can trigger. A site that treats NuGet audit warnings as errors could not
+  restore Wayfinder until this release.
+- `System.Security.Cryptography.Xml` is 10.0.16 (was 10.0.14), for the December .NET advisories.
+
+### Changed
+
+- `Wayfinder.Engine.Mcp` depends on `ModelContextProtocol.AspNetCore` 2.5.0 (was 2.4.0), and
+  `Wayfinder.Engine` on `CsvHelper` 34.1.0 (was 34.0.0) and the 10.0.16 `Microsoft.Extensions`
+  packages.
+- `Wayfinder.Editor`: the graph canvas is built on React Flow 13 (was 12).
+
 ## [0.32.0] - 2026-12-10
 
 Releases `Wayfinder.Editor` 0.16.0 and `Wayfinder.Rendering.GovUk` 0.15.0 with it.
