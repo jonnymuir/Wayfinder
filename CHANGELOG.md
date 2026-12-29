@@ -9,6 +9,14 @@ version.
 Releases up to and including v0.19.0 are listed on
 [GitHub Releases](https://github.com/jonnymuir/Wayfinder/releases).
 
+## [0.32.2] - 2026-12-29
+
+### Fixed
+
+- `Wayfinder.Engine.Mcp` depends on `ModelContextProtocol.AspNetCore` 2.4.0 again. 0.32.1 took 2.5.0,
+  which brings in the .NET 11 `Microsoft.Extensions` packages, so a .NET 10 app that installed it and
+  used `[LoggerMessage]` failed to build with CS0757. Use 0.32.2 in place of 0.32.1.
+
 ## [0.32.1] - 2026-12-29
 
 Also releases `Wayfinder.Editor` 0.16.1.
